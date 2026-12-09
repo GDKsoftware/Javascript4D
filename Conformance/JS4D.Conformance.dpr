@@ -13,6 +13,7 @@ uses
   JS4D.RegExpSyntax in '..\Source\Core\JS4D.RegExpSyntax.pas',
   JS4D.RegExpTranslator in '..\Source\Core\JS4D.RegExpTranslator.pas',
   JS4D.PcreMatcher in '..\Source\Core\JS4D.PcreMatcher.pas',
+  JS4D.PcreUtf8Text in '..\Source\Core\JS4D.PcreUtf8Text.pas',
   JS4D.Tokens in '..\Source\Lexer\JS4D.Tokens.pas',
   JS4D.Lexer in '..\Source\Lexer\JS4D.Lexer.pas',
   JS4D.LexicalCharacters in '..\Source\Lexer\JS4D.LexicalCharacters.pas',

@@ -25,7 +25,7 @@ JavaScript4D enables Delphi applications to parse and execute JavaScript code na
 - **Recursive Descent Parser**: Clean AST-based architecture
 - **Built-in Objects**: Array, String, Number, Object, Math, JSON, Date, RegExp support
 - **Locale-aware formatting**: `toLocaleString` on numbers (decimal, percent and currency styles) and on dates (`toLocaleString`, `toLocaleDateString`, `toLocaleTimeString`) for en-US, en-GB, nl-NL, nl-BE, de-DE, fr-FR, es-ES and it-IT, from built-in tables that give the same output on every platform. The `Intl` object is not provided
-- **String normalization**: `String.prototype.normalize` for NFC, NFD, NFKC and NFKD, built on the Windows `NormalizeString` function, so it is available on Windows only
+- **String normalization**: `String.prototype.normalize` for NFC, NFD, NFKC and NFKD, built on the Windows `NormalizeString` function on Windows and on the ICU library (`libicuuc`) that the Delphi runtime loads on Linux. Without ICU, `normalize` throws a `RangeError`
 - **Higher-Order Functions**: map, filter, reduce, forEach, find, some, every
 - **Closures**: Full support for lexical scoping and closures
 - **Error Handling**: Try/catch/finally with TypeError, RangeError, SyntaxError, etc.
@@ -182,7 +182,7 @@ except
 end;
 ```
 
-`EJSAllocationLimitExceeded.Kind` tells a string limit (`Characters`) from an array limit (`Elements`) and `Limit` carries the limit that was exceeded. The default call depth leaves a wide margin on a default 1 MB Win64 thread stack: a plain recursion overflows it at roughly 870 nested calls in a Debug build, and scripts that nest more expressions per call overflow it at roughly 465, so the default of 100 keeps at least a 4x margin. A host that runs scripts on a thread with a smaller stack, or that registers native functions which call back into the engine, should lower `MaxCallDepth` accordingly.
+`EJSAllocationLimitExceeded.Kind` tells a string limit (`Characters`) from an array limit (`Elements`) and `Limit` carries the limit that was exceeded. The default call depth leaves a wide margin on a default 1 MB Win64 thread stack: a plain recursion overflows it at roughly 870 nested calls in a Debug build, and scripts that nest more expressions per call overflow it at roughly 465, so the default of 100 keeps at least a 4x margin. A host that runs scripts on a thread with a smaller stack, or that registers native functions which call back into the engine, should lower `MaxCallDepth` accordingly. On Linux64 a thread gets the 8 MB of `ulimit -s` by default, and the stack guard reads the real limits of each thread there as well, so with `MaxCallDepth` set to 0 a script recurses about fifteen times as deep as on Win64 before the `RangeError`.
 
 All the interrupting exceptions (the two above and the limit exceptions) derive from `EJSExecutionInterrupted` and none can be caught by the script itself: a `catch` block in JavaScript never sees them, and a `finally` block does not run once one is raised. After a step budget or a limit stopped a script the engine stays usable with its global state intact, so the next `Execute` starts from wherever the stopped script left the globals.
 
@@ -282,7 +282,7 @@ Javascript4D/
 
 ## Building
 
-Requires Delphi 10.3 (RAD Studio Rio) or later. The `packages` folder has a runtime package for each RAD Studio version from 10.3 to 13.0.
+Requires Delphi 10.3 (RAD Studio Rio) or later. The library compiles for Win32, Win64 and Linux64. The `packages` folder has a runtime package for each RAD Studio version from 10.3 to 13.0.
 
 Open the project in RAD Studio IDE or use MSBuild:
 

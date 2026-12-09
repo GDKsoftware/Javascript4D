@@ -138,6 +138,22 @@ type
 
     [Test]
     procedure Exec_RepeatedGroupBeyondTheMatchStack_ThrowsCatchableRangeError;
+
+    [Test]
+    [TestCase('Two-byte character before the match', '/b/.exec("\u00e9b").index#1', '#')]
+    [TestCase('Three-byte character before the match', '/b/.exec("\u4e2db").index#1', '#')]
+    [TestCase('Surrogate pair before the match', '/b/.exec("\ud83d\ude00b").index#2', '#')]
+    [TestCase('Lone surrogate before the match', '/b/.exec("\ud800b").index#1', '#')]
+    [TestCase('Non-ASCII pattern and capture', 'new RegExp("\u4e2d(.)").exec("x\u4e2d\u6587")[1] === "\u6587"#true', '#')]
+    [TestCase('Dot without the u flag matches a code unit', '/^.$/.test("\ud83d\ude00") + "-" + /^..$/.test("\ud83d\ude00")#false-true', '#')]
+    [TestCase('Dot with the u flag matches a code point', '/^.$/u.test("\ud83d\ude00")#true', '#')]
+    [TestCase('Surrogate escape without the u flag', '/\ud83d/.exec("a\ud83d\ude00").index#1', '#')]
+    [TestCase('Code point escape with the u flag', '/\u{1F600}/u.exec("a\ud83d\ude00b").index#1', '#')]
+    [TestCase('Capture of a pair with the u flag', '/(.)$/u.exec("a\ud83d\ude00")[1].length#2', '#')]
+    [TestCase('Last index after a pair with the u flag', '(function () { var r = /./gu; r.exec("\ud83d\ude00x"); return r.lastIndex; })()#2', '#')]
+    [TestCase('Ignore case outside ASCII', 'new RegExp("\u00e9", "i").test("\u00c9")#true', '#')]
+    [TestCase('Global replace after non-ASCII text', '"\u00e9a\u4e2da\ud83d\ude00a".replace(/a/g, "-") === "\u00e9-\u4e2d-\ud83d\ude00-"#true', '#')]
+    procedure Exec_NonAsciiText_ReportsCodeUnitOffsets(const Script: string; const Expected: string);
   end;
 
 implementation
@@ -450,6 +466,12 @@ begin
 
   Assert.AreEqual('RangeError', ErrorName);
   AssertEvaluatesTo('ab', '/^(ab)*$/.exec("abab")[1]');
+end;
+
+procedure TRegExpMatchingTests.Exec_NonAsciiText_ReportsCodeUnitOffsets(const Script: string;
+                                                                     const Expected: string);
+begin
+  AssertEvaluatesTo(Expected, Script);
 end;
 
 end.

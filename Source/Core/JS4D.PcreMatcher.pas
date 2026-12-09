@@ -1,9 +1,14 @@
 unit JS4D.PcreMatcher;
 
+{$IFDEF MSWINDOWS}
+  {$DEFINE PCRE16}
+{$ENDIF}
+
 interface
 
 uses
-  System.RegularExpressionsAPI;
+  System.RegularExpressionsAPI,
+  JS4D.PcreUtf8Text;
 
 type
   TJSPcreMatcher = class
@@ -40,8 +45,17 @@ type
       FCharTable: MarshaledAString;
       FOffsets: TArray<Integer>;
       FCaptureCount: Integer;
+      {$IFNDEF PCRE16}
+      FTextEncoding: TJSUtf8Encoding;
+      FSubject: string;
+      FSubjectText: TJSPcreUtf8Text;
+      {$ENDIF}
 
     procedure EnsureCompiled;
+    {$IFNDEF PCRE16}
+    procedure EncodeSubject(const Subject: string);
+    procedure ConvertOffsetsToUnits;
+    {$ENDIF}
     procedure ResetOffsets;
     function TryExecute(const Subject: string; const Start: Integer; const ExecOptions: Integer): Boolean;
     function ExecuteMatch(const Subject: string; const Start: Integer; const ExecOptions: Integer): Integer;
@@ -108,8 +122,16 @@ begin
   FPattern := ClampQuantifierBounds(Pattern);
   FOptions := PCRE_NEWLINE_ANY or PCRE_JAVASCRIPT_COMPAT or PCRE_DOLLAR_ENDONLY;
 
+  {$IFDEF PCRE16}
   if UtfMode then
     FOptions := FOptions or PCRE_UTF8;
+  {$ELSE}
+  FOptions := FOptions or PCRE_UTF8;
+  if UtfMode then
+    FTextEncoding := TJSUtf8Encoding.CodePoints
+  else
+    FTextEncoding := TJSUtf8Encoding.CodeUnits;
+  {$ENDIF}
 
   if IgnoreCase then
     FOptions := FOptions or PCRE_CASELESS;
@@ -239,7 +261,12 @@ begin
   var ErrorText: MarshaledAString;
   var ErrorOffset: Integer;
 
+  {$IFDEF PCRE16}
   FCode := pcre_compile(PCRE_STR(FPattern), FOptions, @ErrorText, @ErrorOffset, FCharTable);
+  {$ELSE}
+  const PatternText = TJSPcreUtf8Text.EncodePattern(FPattern, FTextEncoding);
+  FCode := pcre_compile(PatternText.Data, FOptions or PCRE_NO_UTF8_CHECK, @ErrorText, @ErrorOffset, FCharTable);
+  {$ENDIF}
   if not Assigned(FCode) then
     raise TJSErrorFactory.InvalidRegExp(FPattern, TJSSourcePosition.Unknown);
 
@@ -296,9 +323,38 @@ begin
   MatchLimits.match_limit := MAX_MATCH_STEPS;
   MatchLimits.match_limit_recursion := RecursionLimit;
 
+  {$IFDEF PCRE16}
   Result := pcre_exec(FCode, @MatchLimits, PCRE_STR(Subject), Length(Subject), Start,
                       PCRE_NO_UTF8_CHECK or ExecOptions, @FOffsets[0], Length(FOffsets));
+  {$ELSE}
+  const StartByte = FSubjectText.ByteOffsetOf(Start);
+  Result := pcre_exec(FCode, @MatchLimits, FSubjectText.Data, FSubjectText.ByteLength, StartByte,
+                      PCRE_NO_UTF8_CHECK or ExecOptions, @FOffsets[0], Length(FOffsets));
+  {$ENDIF}
 end;
+
+{$IFNDEF PCRE16}
+procedure TJSPcreMatcher.EncodeSubject(const Subject: string);
+begin
+  const IsEncoded = (FSubjectText.IsEncoded and (Pointer(Subject) = Pointer(FSubject)));
+  if IsEncoded then
+    Exit;
+
+  FSubjectText := TJSPcreUtf8Text.Encode(Subject, FTextEncoding);
+  FSubject := Subject;
+end;
+
+procedure TJSPcreMatcher.ConvertOffsetsToUnits;
+begin
+  const UsedOffsets = (FCaptureCount + 1) * OFFSETS_PER_GROUP;
+  for var Index := 0 to UsedOffsets - 1 do
+  begin
+    const IsSet = (FOffsets[Index] <> UNSET_OFFSET);
+    if IsSet then
+      FOffsets[Index] := FSubjectText.UnitIndexOf(FOffsets[Index]);
+  end;
+end;
+{$ENDIF}
 
 function TJSPcreMatcher.IsMatchResult(const Executed: Integer): Boolean;
 begin
@@ -323,10 +379,17 @@ function TJSPcreMatcher.TryExecute(const Subject: string; const Start: Integer;
 begin
   EnsureCompiled;
   ResetOffsets;
+  {$IFNDEF PCRE16}
+  EncodeSubject(Subject);
+  {$ENDIF}
 
   const Executed = ExecuteMatch(Subject, Start, ExecOptions);
 
   Result := IsMatchResult(Executed);
+  {$IFNDEF PCRE16}
+  if Result then
+    ConvertOffsetsToUnits;
+  {$ENDIF}
 end;
 
 function TJSPcreMatcher.TryMatch(const Subject: string; const Start: Integer): Boolean;
