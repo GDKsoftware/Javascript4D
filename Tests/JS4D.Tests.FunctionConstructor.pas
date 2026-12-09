@@ -76,17 +76,17 @@ end;
 
 procedure TFunctionConstructorTests.Call_ParametersAndBody_CreatesWorkingFunction;
 begin
-  Assert.AreEqual(5.0, FEngine.Evaluate('Function("a", "b", "return a + b")(2, 3)').AsNumber);
+  Assert.AreEqual<Double>(5.0, FEngine.Evaluate('Function("a", "b", "return a + b")(2, 3)').AsNumber);
 end;
 
 procedure TFunctionConstructorTests.Call_CommaSeparatedParameters_AreSplit;
 begin
-  Assert.AreEqual(6.0, FEngine.Evaluate('Function("a, b", "c", "return a + b + c")(1, 2, 3)').AsNumber);
+  Assert.AreEqual<Double>(6.0, FEngine.Evaluate('Function("a, b", "c", "return a + b + c")(1, 2, 3)').AsNumber);
 end;
 
 procedure TFunctionConstructorTests.New_CreatesCallableFunction;
 begin
-  Assert.AreEqual(8.0, FEngine.Evaluate('new Function("x", "return x * 2")(4)').AsNumber);
+  Assert.AreEqual<Double>(8.0, FEngine.Evaluate('new Function("x", "return x * 2")(4)').AsNumber);
 end;
 
 procedure TFunctionConstructorTests.Call_NoArguments_CreatesEmptyFunction;
@@ -98,7 +98,7 @@ procedure TFunctionConstructorTests.Call_FunctionRunsInGlobalScope;
 begin
   FEngine.Execute('var seen = 7; function outer() { var seen = 1; return Function("return seen")(); }');
 
-  Assert.AreEqual(7.0, FEngine.Evaluate('outer()').AsNumber);
+  Assert.AreEqual<Double>(7.0, FEngine.Evaluate('outer()').AsNumber);
 end;
 
 procedure TFunctionConstructorTests.Call_InvalidBody_ThrowsSyntaxError;

@@ -767,9 +767,9 @@ procedure TAllocationLimitTests.Execute_AssigningLengthWithinLimit_ResizesArray;
 begin
   FEngine.MaxArrayLength := SmallArrayLength;
 
-  const Actual = EvaluateNumber('var a = []; a.length = 5; a.length');
+  const Actual: Double = EvaluateNumber('var a = []; a.length = 5; a.length');
 
-  Assert.AreEqual(5.0, Actual);
+  Assert.AreEqual(Double(5), Actual);
 end;
 
 procedure TAllocationLimitTests.Execute_AssigningSmallerLength_TruncatesArray;

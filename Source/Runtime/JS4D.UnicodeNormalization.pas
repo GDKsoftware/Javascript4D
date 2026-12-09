@@ -4,18 +4,57 @@ unit JS4D.UnicodeNormalization;
 
 interface
 
+{$IFDEF MSWINDOWS}
 uses
   Winapi.Windows;
+{$ENDIF}
 
 type
   TJSNormalizationForm = (NFC, NFD, NFKC, NFKD);
 
   TJSUnicodeNormalization = class
   private
+    {$IFDEF POSIX}
+    type
+      TIcuErrorCode = Int32;
+      TIcuNormalizerGetter = function(var ErrorCode: TIcuErrorCode): Pointer; cdecl;
+      TIcuNormalize = function(const Normalizer: Pointer; const Source: PChar; const SourceLength: Int32;
+                               const Target: PChar; const Capacity: Int32;
+                               var ErrorCode: TIcuErrorCode): Int32; cdecl;
+
+    const
+      ICU_SUCCESS = 0;
+      ICU_BUFFER_OVERFLOW = 15;
+      ICU_NORMALIZE_NAME = 'unorm2_normalize';
+      ICU_GETTER_NAMES: array[TJSNormalizationForm] of string = (
+        'unorm2_getNFCInstance',
+        'unorm2_getNFDInstance',
+        'unorm2_getNFKCInstance',
+        'unorm2_getNFKDInstance'
+      );
+      ICU_FUNCTION_NAME_FORMAT = '%s%s';
+      ICU_UNAVAILABLE_MESSAGE = 'the ICU library is not available';
+      ICU_ERROR_MESSAGE = 'ICU error %d';
+
+    class var
+      FIcuNormalize: TIcuNormalize;
+      FIcuNormalizerGetters: array[TJSNormalizationForm] of TIcuNormalizerGetter;
+
+    class constructor Create;
+
+    class function IcuFunction(const Name: string): Pointer; static;
+    class function IcuNormalizer(const Form: TJSNormalizationForm): Pointer; static;
+    class function IcuNormalize(const Text: string; const Normalizer: Pointer): string; static;
+    class function IsIcuFailure(const ErrorCode: TIcuErrorCode): Boolean; static;
+    class procedure RaiseIcuError(const ErrorCode: TIcuErrorCode); static;
+    {$ENDIF}
+
+    {$IFDEF MSWINDOWS}
     class function ToNormForm(const Form: TJSNormalizationForm): TNormForm; static;
-    class function IsLoneSurrogate(const Text: string; const Index: Integer): Boolean; static;
     class function TryNormalizeInto(const Text: string; const NormForm: TNormForm; const Capacity: Integer;
                                     out Normalized: string): Boolean; static;
+    {$ENDIF}
+    class function IsLoneSurrogate(const Text: string; const Index: Integer): Boolean; static;
     class function NormalizeRun(const Text: string; const Form: TJSNormalizationForm): string; static;
 
   public
@@ -46,6 +85,27 @@ const
     (Name: 'NFKD'; Form: TJSNormalizationForm.NFKD)
   );
 
+{$IFDEF POSIX}
+class constructor TJSUnicodeNormalization.Create;
+begin
+  if not IsICUAvailable then
+    Exit;
+
+  FIcuNormalize := IcuFunction(ICU_NORMALIZE_NAME);
+  for var Form := Low(TJSNormalizationForm) to High(TJSNormalizationForm) do
+  begin
+    FIcuNormalizerGetters[Form] := IcuFunction(ICU_GETTER_NAMES[Form]);
+  end;
+end;
+
+class function TJSUnicodeNormalization.IcuFunction(const Name: string): Pointer;
+begin
+  const VersionedName = Format(ICU_FUNCTION_NAME_FORMAT, [Name, LibICUSuffix]);
+  Result := GetProcAddress(HICUUC, PChar(VersionedName));
+end;
+{$ENDIF}
+
+{$IFDEF MSWINDOWS}
 class function TJSUnicodeNormalization.ToNormForm(const Form: TJSNormalizationForm): TNormForm;
 begin
   case Form of
@@ -57,6 +117,7 @@ begin
     raise ENotSupportedException.CreateFmt(UNSUPPORTED_FORM, [Ord(Form)]);
   end;
 end;
+{$ENDIF}
 
 class function TJSUnicodeNormalization.TryParseForm(const Name: string; out Form: TJSNormalizationForm): Boolean;
 begin
@@ -87,6 +148,7 @@ begin
   Result := not (FormsPair or IsSecondOfPair);
 end;
 
+{$IFDEF MSWINDOWS}
 class function TJSUnicodeNormalization.TryNormalizeInto(const Text: string; const NormForm: TNormForm;
                                                         const Capacity: Integer; out Normalized: string): Boolean;
 begin
@@ -124,6 +186,63 @@ begin
   const Message = Format(NORMALIZATION_FAILED_MESSAGE, [SystemMessage]);
   raise TJSErrorFactory.RangeError(Message);
 end;
+{$ENDIF}
+
+{$IFDEF POSIX}
+class function TJSUnicodeNormalization.NormalizeRun(const Text: string; const Form: TJSNormalizationForm): string;
+begin
+  if Text.IsEmpty then
+    Exit(Text);
+
+  const Normalizer = IcuNormalizer(Form);
+  Result := IcuNormalize(Text, Normalizer);
+end;
+
+class function TJSUnicodeNormalization.IcuNormalizer(const Form: TJSNormalizationForm): Pointer;
+begin
+  const IsIcuLoaded = (Assigned(FIcuNormalize) and Assigned(FIcuNormalizerGetters[Form]));
+  if not IsIcuLoaded then
+  begin
+    const Message = Format(NORMALIZATION_FAILED_MESSAGE, [ICU_UNAVAILABLE_MESSAGE]);
+    raise TJSErrorFactory.RangeError(Message);
+  end;
+
+  var ErrorCode: TIcuErrorCode := ICU_SUCCESS;
+  Result := FIcuNormalizerGetters[Form](ErrorCode);
+  if IsIcuFailure(ErrorCode) then
+    RaiseIcuError(ErrorCode);
+end;
+
+class function TJSUnicodeNormalization.IcuNormalize(const Text: string; const Normalizer: Pointer): string;
+begin
+  var ErrorCode: TIcuErrorCode := ICU_SUCCESS;
+  const Capacity = FIcuNormalize(Normalizer, PChar(Text), Length(Text), nil, 0, ErrorCode);
+
+  const IsPreflightFailure = (IsIcuFailure(ErrorCode) and (ErrorCode <> ICU_BUFFER_OVERFLOW));
+  if IsPreflightFailure then
+    RaiseIcuError(ErrorCode);
+
+  SetLength(Result, Capacity);
+  ErrorCode := ICU_SUCCESS;
+  const Written = FIcuNormalize(Normalizer, PChar(Text), Length(Text), PChar(Result), Capacity, ErrorCode);
+  if IsIcuFailure(ErrorCode) then
+    RaiseIcuError(ErrorCode);
+
+  SetLength(Result, Written);
+end;
+
+class function TJSUnicodeNormalization.IsIcuFailure(const ErrorCode: TIcuErrorCode): Boolean;
+begin
+  Result := (ErrorCode > ICU_SUCCESS);
+end;
+
+class procedure TJSUnicodeNormalization.RaiseIcuError(const ErrorCode: TIcuErrorCode);
+begin
+  const IcuMessage = Format(ICU_ERROR_MESSAGE, [ErrorCode]);
+  const Message = Format(NORMALIZATION_FAILED_MESSAGE, [IcuMessage]);
+  raise TJSErrorFactory.RangeError(Message);
+end;
+{$ENDIF}
 
 class function TJSUnicodeNormalization.Normalize(const Text: string; const Form: TJSNormalizationForm): string;
 begin

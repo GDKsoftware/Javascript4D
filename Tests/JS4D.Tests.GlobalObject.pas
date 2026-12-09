@@ -455,11 +455,11 @@ begin
   const Script = 'var runs = (typeof runs === "undefined") ? 1 : runs + 1; ' +
                  'var sum = 0; for (var i = 0; i < 5; i++) { sum += i; } sum + runs';
 
-  const FirstActual = EvaluateNumber(Script);
-  const SecondActual = EvaluateNumber(Script);
+  const FirstActual: Double = EvaluateNumber(Script);
+  const SecondActual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(11.0, FirstActual);
-  Assert.AreEqual(12.0, SecondActual);
+  Assert.AreEqual<Double>(11.0, FirstActual);
+  Assert.AreEqual<Double>(12.0, SecondActual);
 end;
 
 function TGlobalObjectTests.TotalAfterRun(const Engine: TJSEngine; const Increment: Integer): Double;
@@ -480,11 +480,11 @@ begin
     const OtherSecondRun = TotalAfterRun(Other, 10);
     const ThirdRun = TotalAfterRun(FEngine, 1);
 
-    Assert.AreEqual(4.0, FirstRun);
-    Assert.AreEqual(40.0, OtherFirstRun);
-    Assert.AreEqual(8.0, SecondRun);
-    Assert.AreEqual(80.0, OtherSecondRun);
-    Assert.AreEqual(12.0, ThirdRun);
+    Assert.AreEqual<Double>(4.0, FirstRun);
+    Assert.AreEqual<Double>(40.0, OtherFirstRun);
+    Assert.AreEqual<Double>(8.0, SecondRun);
+    Assert.AreEqual<Double>(80.0, OtherSecondRun);
+    Assert.AreEqual<Double>(12.0, ThirdRun);
   finally
     Other.Free;
   end;

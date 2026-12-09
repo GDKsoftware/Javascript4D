@@ -186,18 +186,18 @@ procedure TFunctionParameterTests.Default_Initializer_IsEvaluatedAtEachCall;
 begin
   const Script = 'var n = 0; function f(a = ++n) { return a; } f(); f(); f()';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(3.0, Actual);
+  Assert.AreEqual<Double>(3.0, Actual);
 end;
 
 procedure TFunctionParameterTests.Default_ArgumentPassed_InitializerIsNotEvaluated;
 begin
   const Script = 'var n = 0; function f(a = ++n) { return a; } f(1); f(2); n';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(0.0, Actual);
+  Assert.AreEqual<Double>(0.0, Actual);
 end;
 
 procedure TFunctionParameterTests.Default_ReferencingLaterParameter_IsReferenceError;
@@ -227,9 +227,9 @@ procedure TFunctionParameterTests.Body_VarWithParameterName_StartsWithParameterV
 begin
   const Script = 'function f(a = 1) { var a; return a; } f(5)';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(5.0, Actual);
+  Assert.AreEqual<Double>(5.0, Actual);
 end;
 
 procedure TFunctionParameterTests.Body_VarWithParameterName_IsSeparateBinding;
@@ -254,18 +254,18 @@ procedure TFunctionParameterTests.Arguments_WithDefaults_IsNotMappedToParameters
 begin
   const Script = 'function f(a, b = 2) { arguments[0] = 9; return a; } f(1)';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(1.0, Actual);
+  Assert.AreEqual<Double>(1.0, Actual);
 end;
 
 procedure TFunctionParameterTests.Arguments_InDefault_RefersToCallArguments;
 begin
   const Script = 'function f(a = arguments.length) { return a; } f(undefined, 2, 3)';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(3.0, Actual);
+  Assert.AreEqual<Double>(3.0, Actual);
 end;
 
 procedure TFunctionParameterTests.New_NonConstructor_EvaluatesArgumentsBeforeCheckingConstructor;

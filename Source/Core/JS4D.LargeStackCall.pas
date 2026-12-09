@@ -16,6 +16,12 @@ type
       end;
       PCallState = ^TCallState;
 
+      {$IFDEF MSWINDOWS}
+      TStartedThread = THandle;
+      {$ELSE}
+      TStartedThread = TThreadID;
+      {$ENDIF}
+
     const
       {$IFDEF CPU64BITS}
       RESERVED_STACK_BYTES = 256 * 1024 * 1024;
@@ -24,10 +30,13 @@ type
       {$ENDIF}
       NO_THREAD = 0;
       THREAD_EXIT_CODE = 0;
+      {$IFDEF POSIX}
+      PTHREAD_SUCCESS = 0;
+      {$ENDIF}
 
-    class function StartThread(const State: PCallState): THandle; static;
+    class function StartThread(const State: PCallState): TStartedThread; static;
     class function RunOnThread(Parameter: Pointer): Integer; static;
-    class procedure AwaitThread(const Thread: THandle); static;
+    class procedure AwaitThread(const Thread: TStartedThread); static;
 
   public
     class function Run(const Work: TFunc<Integer>): Integer; static;
@@ -36,7 +45,13 @@ type
 implementation
 
 uses
+  {$IFDEF MSWINDOWS}
   Winapi.Windows,
+  {$ENDIF}
+  {$IFDEF POSIX}
+  Posix.SysTypes,
+  Posix.Pthread,
+  {$ENDIF}
   JS4D.Errors;
 
 { TJSLargeStackCall }
@@ -55,7 +70,8 @@ begin
   Result := State.Outcome;
 end;
 
-class function TJSLargeStackCall.StartThread(const State: PCallState): THandle;
+{$IFDEF MSWINDOWS}
+class function TJSLargeStackCall.StartThread(const State: PCallState): TStartedThread;
 begin
   var ThreadId: TThreadID;
   Result := BeginThread(nil, RESERVED_STACK_BYTES, RunOnThread, State, STACK_SIZE_PARAM_IS_A_RESERVATION, ThreadId);
@@ -64,6 +80,26 @@ begin
   if HasNoThread then
     raise TJSErrorFactory.StackExhausted;
 end;
+{$ENDIF}
+
+{$IFDEF POSIX}
+class function TJSLargeStackCall.StartThread(const State: PCallState): TStartedThread;
+begin
+  var Attributes: pthread_attr_t;
+  pthread_attr_init(Attributes);
+  try
+    const HasStackSize = (pthread_attr_setstacksize(Attributes, RESERVED_STACK_BYTES) = PTHREAD_SUCCESS);
+    if not HasStackSize then
+      raise TJSErrorFactory.StackExhausted;
+
+    const HasThread = (BeginThread(@Attributes, RunOnThread, State, Result) = PTHREAD_SUCCESS);
+    if not HasThread then
+      raise TJSErrorFactory.StackExhausted;
+  finally
+    pthread_attr_destroy(Attributes);
+  end;
+end;
+{$ENDIF}
 
 class function TJSLargeStackCall.RunOnThread(Parameter: Pointer): Integer;
 begin
@@ -77,7 +113,8 @@ begin
   Result := THREAD_EXIT_CODE;
 end;
 
-class procedure TJSLargeStackCall.AwaitThread(const Thread: THandle);
+{$IFDEF MSWINDOWS}
+class procedure TJSLargeStackCall.AwaitThread(const Thread: TStartedThread);
 begin
   try
     WaitForSingleObject(Thread, INFINITE);
@@ -85,5 +122,14 @@ begin
     CloseHandle(Thread);
   end;
 end;
+{$ENDIF}
+
+{$IFDEF POSIX}
+class procedure TJSLargeStackCall.AwaitThread(const Thread: TStartedThread);
+begin
+  var ThreadExitValue: Pointer;
+  pthread_join(pthread_t(Thread), ThreadExitValue);
+end;
+{$ENDIF}
 
 end.

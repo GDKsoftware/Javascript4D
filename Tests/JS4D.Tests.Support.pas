@@ -13,7 +13,31 @@ uses
 type
   TJSTestSupport = class
   private
+    {$IFDEF MSWINDOWS}
     class function SmallBlockBytes(const State: TMemoryManagerState): Int64; static;
+    {$ENDIF}
+    {$IFDEF LINUX}
+    type
+      TUsableSize = function(Block: Pointer): NativeUInt; cdecl;
+
+    const
+      USABLE_SIZE_API_NAME = 'malloc_usable_size';
+      ALLOCATED = 1;
+      RELEASED = -1;
+
+    class var
+      FCountedBytes: Int64;
+      FSystemMemoryManager: TMemoryManagerEx;
+      FUsableSize: TUsableSize;
+
+    class constructor Create;
+
+    class function CountingGetMem(Size: NativeInt): Pointer; static;
+    class function CountingFreeMem(Block: Pointer): Integer; static;
+    class function CountingReallocMem(Block: Pointer; Size: NativeInt): Pointer; static;
+    class function CountingAllocMem(Size: NativeInt): Pointer; static;
+    class procedure CountBlock(const Block: Pointer; const Direction: Integer); static;
+    {$ENDIF}
 
   public
     class function TextOf(const Engine: TJSEngine; const Expression: string): string; static;
@@ -50,6 +74,9 @@ type
 implementation
 
 uses
+  {$IFDEF LINUX}
+  Posix.Dlfcn,
+  {$ENDIF}
   System.SysUtils;
 
 const
@@ -64,6 +91,7 @@ begin
   Result := Value.ToString;
 end;
 
+{$IFDEF MSWINDOWS}
 class function TJSTestSupport.SmallBlockBytes(const State: TMemoryManagerState): Int64;
 begin
   Result := 0;
@@ -83,6 +111,62 @@ begin
 
   Result := LargerBlockBytes + SmallBlockBytes(State);
 end;
+{$ENDIF}
+
+{$IFDEF LINUX}
+class constructor TJSTestSupport.Create;
+begin
+  const SymbolName = UTF8String(USABLE_SIZE_API_NAME);
+  FUsableSize := dlsym(RTLD_DEFAULT, MarshaledAString(SymbolName));
+  if not Assigned(FUsableSize) then
+    Exit;
+
+  GetMemoryManager(FSystemMemoryManager);
+
+  var CountingMemoryManager := FSystemMemoryManager;
+  CountingMemoryManager.GetMem := CountingGetMem;
+  CountingMemoryManager.FreeMem := CountingFreeMem;
+  CountingMemoryManager.ReallocMem := CountingReallocMem;
+  CountingMemoryManager.AllocMem := CountingAllocMem;
+  SetMemoryManager(CountingMemoryManager);
+end;
+
+class function TJSTestSupport.CountingGetMem(Size: NativeInt): Pointer;
+begin
+  Result := FSystemMemoryManager.GetMem(Size);
+  CountBlock(Result, ALLOCATED);
+end;
+
+class function TJSTestSupport.CountingFreeMem(Block: Pointer): Integer;
+begin
+  CountBlock(Block, RELEASED);
+  Result := FSystemMemoryManager.FreeMem(Block);
+end;
+
+class function TJSTestSupport.CountingReallocMem(Block: Pointer; Size: NativeInt): Pointer;
+begin
+  CountBlock(Block, RELEASED);
+  Result := FSystemMemoryManager.ReallocMem(Block, Size);
+  CountBlock(Result, ALLOCATED);
+end;
+
+class function TJSTestSupport.CountingAllocMem(Size: NativeInt): Pointer;
+begin
+  Result := FSystemMemoryManager.AllocMem(Size);
+  CountBlock(Result, ALLOCATED);
+end;
+
+class procedure TJSTestSupport.CountBlock(const Block: Pointer; const Direction: Integer);
+begin
+  const BlockBytes: Int64 = FUsableSize(Block);
+  AtomicIncrement(FCountedBytes, Direction * BlockBytes);
+end;
+
+class function TJSTestSupport.AllocatedBytes: Int64;
+begin
+  Result := FCountedBytes;
+end;
+{$ENDIF}
 
 class function TJSTestSupport.RunAndRead(const Engine: TJSEngine; const Script: string): string;
 begin

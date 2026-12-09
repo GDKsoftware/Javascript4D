@@ -118,35 +118,35 @@ end;
 
 procedure TConstructorTests.Array_CalledWithoutArguments_ReturnsEmptyArray;
 begin
-  Assert.AreEqual(0.0, EvaluateNumber('Array().length'));
+  Assert.AreEqual<Double>(0.0, EvaluateNumber('Array().length'));
 end;
 
 procedure TConstructorTests.Array_CalledWithLength_ReturnsArrayOfThatLength;
 begin
-  Assert.AreEqual(3.0, EvaluateNumber('Array(3).length'));
+  Assert.AreEqual<Double>(3.0, EvaluateNumber('Array(3).length'));
 end;
 
 procedure TConstructorTests.Array_CalledWithSeveralArguments_ReturnsArrayOfElements;
 begin
-  Assert.AreEqual(3.0, EvaluateNumber('Array(1, 2, 3).length'));
-  Assert.AreEqual(2.0, EvaluateNumber('Array(1, 2, 3)[1]'));
+  Assert.AreEqual<Double>(3.0, EvaluateNumber('Array(1, 2, 3).length'));
+  Assert.AreEqual<Double>(2.0, EvaluateNumber('Array(1, 2, 3)[1]'));
 end;
 
 procedure TConstructorTests.Array_CalledWithSingleNonNumber_ReturnsArrayWithThatElement;
 begin
-  Assert.AreEqual(1.0, EvaluateNumber('Array("a").length'));
+  Assert.AreEqual<Double>(1.0, EvaluateNumber('Array("a").length'));
   Assert.AreEqual('a', FEngine.Evaluate('Array("a")[0]').AsString);
 end;
 
 procedure TConstructorTests.NewArray_CalledWithLength_ReturnsArrayOfThatLength;
 begin
-  Assert.AreEqual(5.0, EvaluateNumber('new Array(5).length'));
+  Assert.AreEqual<Double>(5.0, EvaluateNumber('new Array(5).length'));
 end;
 
 procedure TConstructorTests.NewArray_CalledWithSeveralArguments_ReturnsArrayOfElements;
 begin
-  Assert.AreEqual(3.0, EvaluateNumber('new Array(7, 8, 9).length'));
-  Assert.AreEqual(9.0, EvaluateNumber('new Array(7, 8, 9)[2]'));
+  Assert.AreEqual<Double>(3.0, EvaluateNumber('new Array(7, 8, 9).length'));
+  Assert.AreEqual<Double>(9.0, EvaluateNumber('new Array(7, 8, 9)[2]'));
 end;
 
 procedure TConstructorTests.NewArray_ResultIsArray;
@@ -174,7 +174,7 @@ end;
 procedure TConstructorTests.Array_StaticMethods_AreAvailable;
 begin
   Assert.IsTrue(EvaluateBoolean('Array.isArray([])'));
-  Assert.AreEqual(2.0, EvaluateNumber('Array.from([1, 2]).length'));
+  Assert.AreEqual<Double>(2.0, EvaluateNumber('Array.from([1, 2]).length'));
 end;
 
 procedure TConstructorTests.Object_IsGlobalFunction;
@@ -201,7 +201,7 @@ end;
 
 procedure TConstructorTests.NewObject_ReturnsFreshObject;
 begin
-  Assert.AreEqual(1.0, EvaluateNumber('var created = new Object(); created.x = 1; created.x'));
+  Assert.AreEqual<Double>(1.0, EvaluateNumber('var created = new Object(); created.x = 1; created.x'));
 end;
 
 procedure TConstructorTests.NewObject_CalledWithObject_ReturnsSameObject;
@@ -217,7 +217,7 @@ end;
 
 procedure TConstructorTests.Object_StaticMethods_AreAvailable;
 begin
-  Assert.AreEqual(1.0, EvaluateNumber('Object.keys({ a: 1 }).length'));
+  Assert.AreEqual<Double>(1.0, EvaluateNumber('Object.keys({ a: 1 }).length'));
   Assert.IsTrue(EvaluateBoolean('Object.prototype.hasOwnProperty.call({ a: 1 }, "a")'));
 end;
 

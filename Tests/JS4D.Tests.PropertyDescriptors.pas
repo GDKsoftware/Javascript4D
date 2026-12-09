@@ -148,9 +148,9 @@ begin
     'Object.defineProperty(o, "x", { get: function () { return 7; } });' + sLineBreak +
     'o.x';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(7.0, Actual);
+  Assert.AreEqual<Double>(7.0, Actual);
 end;
 
 procedure TPropertyDescriptorTests.DefineProperty_Getter_ReceivesInstanceAsThis;
@@ -160,9 +160,9 @@ begin
     'Object.defineProperty(o, "x", { get: function () { return this.base + 1; } });' + sLineBreak +
     'o.x';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(5.0, Actual);
+  Assert.AreEqual<Double>(5.0, Actual);
 end;
 
 procedure TPropertyDescriptorTests.DefineProperty_Setter_IsInvokedOnWrite;
@@ -173,9 +173,9 @@ begin
     'o.x = 6;' + sLineBreak +
     'o.stored';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(12.0, Actual);
+  Assert.AreEqual<Double>(12.0, Actual);
 end;
 
 procedure TPropertyDescriptorTests.DefineProperty_AccessorOnPrototype_UsesInstanceAsThis;
@@ -187,9 +187,9 @@ begin
     'child.base = 9;' + sLineBreak +
     'child.x';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(9.0, Actual);
+  Assert.AreEqual<Double>(9.0, Actual);
 end;
 
 procedure TPropertyDescriptorTests.DefineProperty_DataDescriptorWithoutAttributes_DefaultsToFalse;
@@ -252,9 +252,9 @@ begin
     DEFINE_READ_ONLY_X + sLineBreak +
     'o.x';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(1.0, Actual);
+  Assert.AreEqual<Double>(1.0, Actual);
 end;
 
 procedure TPropertyDescriptorTests.DefineProperty_PartialDescriptor_KeepsExistingAttributes;
@@ -355,9 +355,9 @@ begin
     'Object.defineProperty(a, "length", { value: 1 });' + sLineBreak +
     'a.length';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(1.0, Actual);
+  Assert.AreEqual<Double>(1.0, Actual);
 end;
 
 procedure TPropertyDescriptorTests.Pop_ArrayWithManyHoles_EmptiesArrayWithinTimeLimit;
@@ -368,9 +368,9 @@ begin
     'while (a.length) { a.pop(); }' + sLineBreak +
     'a.length';
 
-  const Remaining = EvaluateNumber(Script);
+  const Remaining: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(0.0, Remaining);
+  Assert.AreEqual<Double>(0.0, Remaining);
 end;
 
 procedure TPropertyDescriptorTests.ForIn_NonEnumerableProperty_IsSkipped;
@@ -534,9 +534,9 @@ begin
     'var o = Object.create(proto, { own: { value: 2, enumerable: true } });' + sLineBreak +
     'o.inherited + o.own';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(3.0, Actual);
+  Assert.AreEqual<Double>(3.0, Actual);
 end;
 
 procedure TPropertyDescriptorTests.Create_NonObjectPrototype_ThrowsTypeError;

@@ -642,7 +642,7 @@ procedure TGenericArrayMutatorTests.SliceAndSplice_WithIrregularArguments_Conver
 begin
   const Script = Format('var x = [0, 1, 2, 3, 4]; %s', [Expression]);
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
   Assert.AreEqual(Double(Expected), Actual);
 end;

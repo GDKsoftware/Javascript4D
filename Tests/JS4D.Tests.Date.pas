@@ -149,7 +149,7 @@ implementation
 
 procedure TDateTests.Date_Expression_ReturnsNumber(const Script: string; const Expected: Double);
 begin
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
   Assert.AreEqual(Expected, Actual);
 end;
@@ -177,7 +177,7 @@ end;
 
 procedure TDateTests.FunctionLength_BuiltinFunction_MatchesSpecification(const FunctionExpression: string; const Expected: Double);
 begin
-  const Actual = EvaluateNumber(FunctionExpression + '.length');
+  const Actual: Double = EvaluateNumber(FunctionExpression + '.length');
 
   Assert.AreEqual(Expected, Actual);
 end;

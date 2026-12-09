@@ -36,9 +36,9 @@ end;
 
 procedure TMemberAccessTests.Member_ReadOnPrimitiveString_StillWorks;
 begin
-  const TextLength = EvaluateNumber('"abc".length');
+  const TextLength: Double = EvaluateNumber('"abc".length');
 
-  Assert.AreEqual(3.0, TextLength);
+  Assert.AreEqual<Double>(3.0, TextLength);
 end;
 
 end.

@@ -132,9 +132,9 @@ procedure TArrowFunctionTests.This_ArrowInMethod_IsInheritedFromEnclosingFunctio
 begin
   const Script = 'var o = { v: 3, make: function () { return () => this.v; } }; o.make()()';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(3.0, Actual);
+  Assert.AreEqual<Double>(3.0, Actual);
 end;
 
 procedure TArrowFunctionTests.This_CallApplyAndBind_AreIgnored;
@@ -152,9 +152,9 @@ procedure TArrowFunctionTests.This_InNestedArrow_IsInheritedFromOuterFunction;
 begin
   const Script = 'var o = { v: 4, make: function () { return () => () => this.v; } }; o.make()()()';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(4.0, Actual);
+  Assert.AreEqual<Double>(4.0, Actual);
 end;
 
 procedure TArrowFunctionTests.This_AtGlobalLevel_IsGlobalObject;
@@ -188,18 +188,18 @@ procedure TArrowFunctionTests.Arguments_ArrowInFunction_AreTakenFromEnclosingFun
 begin
   const Script = 'function outer() { return (() => arguments[0] + arguments.length)(99); } outer(10, 20)';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(12.0, Actual);
+  Assert.AreEqual<Double>(12.0, Actual);
 end;
 
 procedure TArrowFunctionTests.Arguments_InNestedArrow_AreTakenFromEnclosingFunction;
 begin
   const Script = 'function outer() { return (() => () => arguments[1])()(); } outer(1, 2)';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(2.0, Actual);
+  Assert.AreEqual<Double>(2.0, Actual);
 end;
 
 procedure TArrowFunctionTests.Arguments_AtGlobalLevel_IsReferenceError;
@@ -220,16 +220,16 @@ end;
 
 procedure TArrowFunctionTests.Length_OfArrowFunction_IsParameterCount;
 begin
-  const Actual = EvaluateNumber('((a, b, c) => 1).length');
+  const Actual: Double = EvaluateNumber('((a, b, c) => 1).length');
 
-  Assert.AreEqual(3.0, Actual);
+  Assert.AreEqual<Double>(3.0, Actual);
 end;
 
 procedure TArrowFunctionTests.Length_WithTrailingComma_IgnoresComma;
 begin
-  const Actual = EvaluateNumber('((a, b,) => 1).length');
+  const Actual: Double = EvaluateNumber('((a, b,) => 1).length');
 
-  Assert.AreEqual(2.0, Actual);
+  Assert.AreEqual<Double>(2.0, Actual);
 end;
 
 procedure TArrowFunctionTests.TypeOf_ArrowFunction_IsFunction;
@@ -243,18 +243,18 @@ procedure TArrowFunctionTests.Closure_ArrowFunction_CapturesEnclosingBindings;
 begin
   const Script = 'function counter() { var n = 0; return () => ++n; } var c = counter(); c(); c(); c()';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(3.0, Actual);
+  Assert.AreEqual<Double>(3.0, Actual);
 end;
 
 procedure TArrowFunctionTests.Parameters_SameNameAsOuterBinding_ShadowOuterBindings;
 begin
   const Script = 'var x = 1; var f = x => x + 1; f(10) + x';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(12.0, Actual);
+  Assert.AreEqual<Double>(12.0, Actual);
 end;
 
 procedure TArrowFunctionTests.New_ArrowFunction_RaisesTypeError(const Source: string);
@@ -282,9 +282,9 @@ procedure TArrowFunctionTests.ConciseBody_InForInitializer_IsParsed;
 begin
   const Script = 'var r = 0; for (var f = x => x; r < 1; r++) { } r';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(1.0, Actual);
+  Assert.AreEqual<Double>(1.0, Actual);
 end;
 
 end.

@@ -98,6 +98,7 @@
         <DCCReference Include="..\Source\Core\JS4D.RegExpSyntax.pas"/>
         <DCCReference Include="..\Source\Core\JS4D.RegExpTranslator.pas"/>
         <DCCReference Include="..\Source\Core\JS4D.PcreMatcher.pas"/>
+        <DCCReference Include="..\Source\Core\JS4D.PcreUtf8Text.pas"/>
         <DCCReference Include="..\Source\Lexer\JS4D.Tokens.pas"/>
         <DCCReference Include="..\Source\Lexer\JS4D.Lexer.pas"/>
         <DCCReference Include="..\Source\Lexer\JS4D.LexicalCharacters.pas"/>

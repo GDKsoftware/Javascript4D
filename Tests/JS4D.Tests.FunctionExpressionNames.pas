@@ -159,7 +159,7 @@ begin
     'var ref = function Inner() { var Inner = 5; return Inner; };' + sLineBreak +
     'ref()';
 
-  Assert.AreEqual(5.0, FEngine.Evaluate(Script).AsNumber);
+  Assert.AreEqual<Double>(5.0, FEngine.Evaluate(Script).AsNumber);
 end;
 
 procedure TFunctionExpressionNameTests.Name_ParameterWithSameName_ShadowsTheFunctionName;
@@ -168,7 +168,7 @@ begin
     'var ref = function Inner(Inner) { return Inner; };' + sLineBreak +
     'ref(7)';
 
-  Assert.AreEqual(7.0, FEngine.Evaluate(Script).AsNumber);
+  Assert.AreEqual<Double>(7.0, FEngine.Evaluate(Script).AsNumber);
 end;
 
 procedure TFunctionExpressionNameTests.Name_UsedByRecursion_Works;
@@ -177,7 +177,7 @@ begin
     'var fact = function f(n) { return n <= 1 ? 1 : n * f(n - 1); };' + sLineBreak +
     'fact(5)';
 
-  Assert.AreEqual(120.0, FEngine.Evaluate(Script).AsNumber);
+  Assert.AreEqual<Double>(120.0, FEngine.Evaluate(Script).AsNumber);
 end;
 
 procedure TFunctionExpressionNameTests.Name_InParameterInitializer_RefersToTheFunction;

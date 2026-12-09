@@ -938,7 +938,7 @@ const
 begin
   FEngine.Execute(Script);
 
-  const Calls = FEngine.GetVariable('calls').AsNumber;
+  const Calls: Double = FEngine.GetVariable('calls').AsNumber;
   Assert.IsTrue(FEngine.GetVariable('ordered').AsBoolean, 'The array must be sorted');
   Assert.IsTrue(Calls <= MaxComparisons, Format('Comparator called %d times', [Round(Calls)]));
 end;
