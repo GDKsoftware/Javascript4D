@@ -94,9 +94,9 @@ begin
     '}' + sLineBreak +
     'count * 10 + i';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(10.0, Actual);
+  Assert.AreEqual<Double>(10.0, Actual);
 end;
 
 procedure TLabelledStatementTests.Continue_WithLabel_ContinuesOuterLoop;
@@ -111,9 +111,9 @@ begin
     '}' + sLineBreak +
     'count';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(3.0, Actual);
+  Assert.AreEqual<Double>(3.0, Actual);
 end;
 
 procedure TLabelledStatementTests.Continue_WithLabelInForLoop_RunsUpdateOfOuterLoop;
@@ -154,9 +154,9 @@ begin
     'blk: { r = 1; break blk; r = 2; }' + sLineBreak +
     'r';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(1.0, Actual);
+  Assert.AreEqual<Double>(1.0, Actual);
 end;
 
 procedure TLabelledStatementTests.Break_WithLabelOnIfStatement_LeavesStatement;
@@ -166,9 +166,9 @@ begin
     'cond: if (true) { r = 1; break cond; }' + sLineBreak +
     'r + 10';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(11.0, Actual);
+  Assert.AreEqual<Double>(11.0, Actual);
 end;
 
 procedure TLabelledStatementTests.Break_WithLabelInsideSwitch_LeavesLabelledLoop;
@@ -199,9 +199,9 @@ begin
     '}' + sLineBreak +
     'n';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(2.0, Actual);
+  Assert.AreEqual<Double>(2.0, Actual);
 end;
 
 procedure TLabelledStatementTests.Break_WithLabelThroughTryFinally_RunsFinally;
@@ -224,9 +224,9 @@ begin
     'a: for (;;) { break a; }' + sLineBreak +
     'f() + g()';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(3.0, Actual);
+  Assert.AreEqual<Double>(3.0, Actual);
 end;
 
 procedure TLabelledStatementTests.Label_SameNameSequentially_IsAllowed;
@@ -243,9 +243,9 @@ begin
     'a: while (true) { a++; break a; }' + sLineBreak +
     'a';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(6.0, Actual);
+  Assert.AreEqual<Double>(6.0, Actual);
 end;
 
 procedure TLabelledStatementTests.Break_LabelFollowedByLineTerminator_IsPlainBreak;
@@ -257,9 +257,9 @@ begin
     'a; }' + sLineBreak +
     'r = 1; r';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(1.0, Actual);
+  Assert.AreEqual<Double>(1.0, Actual);
 end;
 
 procedure TLabelledStatementTests.Eval_InvalidLabelUsage_IsSyntaxError(const Source: string);

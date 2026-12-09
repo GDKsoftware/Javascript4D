@@ -95,9 +95,9 @@ begin
     'var h = new Function("return 4;");' + sLineBreak +
     'f() + o.g + h()';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(7.0, Actual);
+  Assert.AreEqual<Double>(7.0, Actual);
 end;
 
 procedure TSyntaxEarlyErrorTests.PropertyName_UnusedReservedWord_IsAllowed;
@@ -106,9 +106,9 @@ begin
     'var o = { enum: 1, class: 2, get export() { return 4; } };' + sLineBreak +
     'o.enum + o.class + o.export';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(7.0, Actual);
+  Assert.AreEqual<Double>(7.0, Actual);
 end;
 
 procedure TSyntaxEarlyErrorTests.Statement_WithAutomaticSemicolon_IsAllowed(const Source: string);

@@ -147,21 +147,21 @@ procedure TAssignmentTargetsTests.ForInit_InOperatorInsideParentheses_IsRelation
 begin
   FEngine.Execute('var n = 0; for (var i = ("a" in {a: 1}) ? 1 : 0; i < 3; i++) { n++; }');
 
-  Assert.AreEqual(2.0, FEngine.Evaluate('n').AsNumber);
+  Assert.AreEqual<Double>(2.0, FEngine.Evaluate('n').AsNumber);
 end;
 
 procedure TAssignmentTargetsTests.ForInit_InOperatorInsideBrackets_IsRelationalOperator;
 begin
   FEngine.Execute('var n = 0; var t = [true, false]; for (var i = t["a" in {a: 1} ? 0 : 1] ? 1 : 3; i < 3; i++) { n++; }');
 
-  Assert.AreEqual(2.0, FEngine.Evaluate('n').AsNumber);
+  Assert.AreEqual<Double>(2.0, FEngine.Evaluate('n').AsNumber);
 end;
 
 procedure TAssignmentTargetsTests.ForInit_InOperatorInsideFunctionBody_IsRelationalOperator;
 begin
   FEngine.Execute('var n = 0; for (var f = function() { return "a" in {a: 1}; }; n < 1; n++) { }');
 
-  Assert.AreEqual(1.0, FEngine.Evaluate('n').AsNumber);
+  Assert.AreEqual<Double>(1.0, FEngine.Evaluate('n').AsNumber);
 end;
 
 procedure TAssignmentTargetsTests.Assignment_ToNonReferenceInsideEval_ThrowsSyntaxErrorCatchableByScript;

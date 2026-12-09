@@ -122,7 +122,7 @@ procedure TBuiltinPrototypeTests.FunctionPrototype_Call_InvokesTargetWithThisAnd
 begin
   FEngine.Execute('function add(a) { return this.x + a; }');
 
-  Assert.AreEqual(3.0, FEngine.Evaluate('Function.prototype.call.call(add, { x: 1 }, 2)').AsNumber);
+  Assert.AreEqual<Double>(3.0, FEngine.Evaluate('Function.prototype.call.call(add, { x: 1 }, 2)').AsNumber);
 end;
 
 procedure TBuiltinPrototypeTests.BuiltinFunctions_InheritFromFunctionPrototype;
@@ -143,7 +143,7 @@ procedure TBuiltinPrototypeTests.FunctionPrototype_Apply_InvokesTargetWithArgume
 begin
   FEngine.Execute('function add(a, b) { return this.x + a + b; }');
 
-  Assert.AreEqual(6.0, FEngine.Evaluate('Function.prototype.apply.call(add, { x: 1 }, [2, 3])').AsNumber);
+  Assert.AreEqual<Double>(6.0, FEngine.Evaluate('Function.prototype.apply.call(add, { x: 1 }, [2, 3])').AsNumber);
 end;
 
 procedure TBuiltinPrototypeTests.FunctionPrototype_Call_OnNonFunction_ThrowsTypeError;
@@ -167,7 +167,7 @@ procedure TBuiltinPrototypeTests.FunctionPrototype_CallBind_UncurriesArrayPush;
 begin
   FEngine.Execute('var push = Function.prototype.call.bind(Array.prototype.push); var list = [1]; push(list, 2);');
 
-  Assert.AreEqual(2.0, FEngine.Evaluate('list.length').AsNumber);
+  Assert.AreEqual<Double>(2.0, FEngine.Evaluate('list.length').AsNumber);
 end;
 
 procedure TBuiltinPrototypeTests.FunctionPrototype_CallBind_UncurriesHasOwnProperty;
@@ -191,7 +191,7 @@ end;
 
 procedure TBuiltinPrototypeTests.ArrayPrototype_Slice_CalledOnArray;
 begin
-  Assert.AreEqual(2.0, FEngine.Evaluate('Array.prototype.slice.call([1, 2, 3], 1).length').AsNumber);
+  Assert.AreEqual<Double>(2.0, FEngine.Evaluate('Array.prototype.slice.call([1, 2, 3], 1).length').AsNumber);
 end;
 
 procedure TBuiltinPrototypeTests.ArrayPrototype_Map_CallsCallback;

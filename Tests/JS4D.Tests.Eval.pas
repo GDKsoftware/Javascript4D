@@ -121,12 +121,12 @@ end;
 
 procedure TEvalTests.Eval_Expression_ReturnsValue;
 begin
-  Assert.AreEqual(3.0, FEngine.Evaluate('eval("1 + 2")').AsNumber);
+  Assert.AreEqual<Double>(3.0, FEngine.Evaluate('eval("1 + 2")').AsNumber);
 end;
 
 procedure TEvalTests.Eval_NonStringArgument_IsReturnedUnchanged;
 begin
-  Assert.AreEqual(42.0, FEngine.Evaluate('eval(42)').AsNumber);
+  Assert.AreEqual<Double>(42.0, FEngine.Evaluate('eval(42)').AsNumber);
 end;
 
 procedure TEvalTests.Eval_NoArgument_ReturnsUndefined;
@@ -141,35 +141,35 @@ end;
 
 procedure TEvalTests.Eval_StatementList_ReturnsLastCompletionValue;
 begin
-  Assert.AreEqual(5.0, FEngine.Evaluate('eval("var a = 2; a + 3")').AsNumber);
+  Assert.AreEqual<Double>(5.0, FEngine.Evaluate('eval("var a = 2; a + 3")').AsNumber);
 end;
 
 procedure TEvalTests.Eval_GlobalVar_BecomesGlobalVariable;
 begin
   FEngine.Execute('eval("var fromEval = 5");');
 
-  Assert.AreEqual(5.0, FEngine.Evaluate('fromEval').AsNumber);
+  Assert.AreEqual<Double>(5.0, FEngine.Evaluate('fromEval').AsNumber);
 end;
 
 procedure TEvalTests.Eval_FunctionDeclaration_IsCallableAfterwards;
 begin
   FEngine.Execute('eval("function twice(n) { return n * 2; }");');
 
-  Assert.AreEqual(8.0, FEngine.Evaluate('twice(4)').AsNumber);
+  Assert.AreEqual<Double>(8.0, FEngine.Evaluate('twice(4)').AsNumber);
 end;
 
 procedure TEvalTests.Eval_Direct_SeesLocalVariables;
 begin
   FEngine.Execute('function f() { var a = 2; return eval("a * 3"); }');
 
-  Assert.AreEqual(6.0, FEngine.Evaluate('f()').AsNumber);
+  Assert.AreEqual<Double>(6.0, FEngine.Evaluate('f()').AsNumber);
 end;
 
 procedure TEvalTests.Eval_Direct_VarDeclaresInCallingFunction;
 begin
   FEngine.Execute('function f() { eval("var b = 7"); return b; }');
 
-  Assert.AreEqual(7.0, FEngine.Evaluate('f()').AsNumber);
+  Assert.AreEqual<Double>(7.0, FEngine.Evaluate('f()').AsNumber);
   Assert.AreEqual('undefined', FEngine.Evaluate('typeof b').AsString);
 end;
 
@@ -177,14 +177,14 @@ procedure TEvalTests.Eval_Direct_AssignsToLocalVariables;
 begin
   FEngine.Execute('function f() { var c = 1; eval("c = 9"); return c; }');
 
-  Assert.AreEqual(9.0, FEngine.Evaluate('f()').AsNumber);
+  Assert.AreEqual<Double>(9.0, FEngine.Evaluate('f()').AsNumber);
 end;
 
 procedure TEvalTests.Eval_Direct_KeepsThisOfCaller;
 begin
   FEngine.Execute('var holder = { v: 11, get: function() { return eval("this.v"); } };');
 
-  Assert.AreEqual(11.0, FEngine.Evaluate('holder.get()').AsNumber);
+  Assert.AreEqual<Double>(11.0, FEngine.Evaluate('holder.get()').AsNumber);
 end;
 
 procedure TEvalTests.Eval_Indirect_SeesGlobalNotLocal;
@@ -226,7 +226,7 @@ procedure TEvalTests.Eval_ThrownValue_PropagatesToCaller;
 begin
   FEngine.Execute('var seen; try { eval("throw 12"); } catch (e) { seen = e; }');
 
-  Assert.AreEqual(12.0, FEngine.Evaluate('seen').AsNumber);
+  Assert.AreEqual<Double>(12.0, FEngine.Evaluate('seen').AsNumber);
 end;
 
 procedure TEvalTests.Eval_CreatedClosure_OutlivesEval;
@@ -234,12 +234,12 @@ begin
   FEngine.Execute('var make = eval("(function() { return 21; })");');
   FEngine.CollectGarbage;
 
-  Assert.AreEqual(21.0, FEngine.Evaluate('make()').AsNumber);
+  Assert.AreEqual<Double>(21.0, FEngine.Evaluate('make()').AsNumber);
 end;
 
 procedure TEvalTests.Eval_Nested_EvaluatesInnerSource;
 begin
-  Assert.AreEqual(4.0, FEngine.Evaluate('eval("eval(\"2 + 2\")")').AsNumber);
+  Assert.AreEqual<Double>(4.0, FEngine.Evaluate('eval("eval(\"2 + 2\")")').AsNumber);
 end;
 
 procedure TEvalTests.Eval_CompoundAssignmentToUnresolvableName_ThrowsReferenceError;
@@ -253,7 +253,7 @@ procedure TEvalTests.Eval_LineSeparatorBetweenStatements_ActsAsLineTerminator;
 begin
   const Source = 'eval("var p = 1' + #$2028 + 'var q = 2' + #$2029 + 'p + q")';
 
-  Assert.AreEqual(3.0, FEngine.Evaluate(Source).AsNumber);
+  Assert.AreEqual<Double>(3.0, FEngine.Evaluate(Source).AsNumber);
 end;
 
 procedure TEvalTests.Eval_VarArgumentsInParameterInitializer_ThrowsSyntaxError;
@@ -284,7 +284,7 @@ begin
     'function f(p = 1) { eval("var arguments = 2"); return arguments; }' + sLineBreak +
     'f()';
 
-  Assert.AreEqual(2.0, FEngine.Evaluate(Script).AsNumber);
+  Assert.AreEqual<Double>(2.0, FEngine.Evaluate(Script).AsNumber);
 end;
 
 procedure TEvalTests.Eval_OtherVarInParameterInitializer_IsAllowed;

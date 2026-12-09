@@ -128,9 +128,9 @@ begin
     ARRAY_LIKE_OF_THREE_NUMBERS + sLineBreak +
     'Array.prototype.reduce.call(o, function (a, b) { return a + b; })';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(6.0, Actual);
+  Assert.AreEqual<Double>(6.0, Actual);
 end;
 
 procedure TGenericArrayMethodTests.Reduce_OnArrayLikeObject_WithInitialValue;
@@ -139,9 +139,9 @@ begin
     ARRAY_LIKE_OF_TWO + sLineBreak +
     'Array.prototype.reduce.call(o, function (a, b) { return a + b; }, 10)';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(13.0, Actual);
+  Assert.AreEqual<Double>(13.0, Actual);
 end;
 
 procedure TGenericArrayMethodTests.Reduce_EmptyWithoutInitialValue_ThrowsTypeError;
@@ -157,9 +157,9 @@ begin
     'var o = { 1: 5, 3: 7, length: 4 };' + sLineBreak +
     'Array.prototype.reduce.call(o, function (a, b) { return a + b; })';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(12.0, Actual);
+  Assert.AreEqual<Double>(12.0, Actual);
 end;
 
 procedure TGenericArrayMethodTests.ReduceRight_OnArrayLikeObject_VisitsFromTheEnd;
@@ -194,9 +194,9 @@ begin
     COUNT_VISITS_OF_OBJECT + sLineBreak +
     'count';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(2.0, Actual);
+  Assert.AreEqual<Double>(2.0, Actual);
 end;
 
 procedure TGenericArrayMethodTests.ForEach_SkipsMissingIndices;
@@ -207,9 +207,9 @@ begin
     COUNT_VISITS_OF_OBJECT + sLineBreak +
     'count';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(2.0, Actual);
+  Assert.AreEqual<Double>(2.0, Actual);
 end;
 
 procedure TGenericArrayMethodTests.ForEach_ElementsRemovedDuringIteration_AreNotVisited;
@@ -220,9 +220,9 @@ begin
     'a.forEach(function () { count++; a.pop(); });' + sLineBreak +
     'count';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(2.0, Actual);
+  Assert.AreEqual<Double>(2.0, Actual);
 end;
 
 procedure TGenericArrayMethodTests.Map_OnArrayLikeObject_ReturnsArrayOfSameLength;
@@ -277,9 +277,9 @@ begin
     'var o = { 0: "a", 1: "b", length: 2 };' + sLineBreak +
     'Array.prototype.indexOf.call(o, "b")';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(1.0, Actual);
+  Assert.AreEqual<Double>(1.0, Actual);
 end;
 
 procedure TGenericArrayMethodTests.IndexOf_NegativeFromIndex_CountsFromTheEnd;
@@ -288,16 +288,16 @@ begin
     'var a = [1, 2, 1, 2];' + sLineBreak +
     'a.indexOf(1, -2)';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(2.0, Actual);
+  Assert.AreEqual<Double>(2.0, Actual);
 end;
 
 procedure TGenericArrayMethodTests.IndexOf_UsesStrictEquality;
 begin
-  const Actual = EvaluateNumber('[1, 2, 3].indexOf("2")');
+  const Actual: Double = EvaluateNumber('[1, 2, 3].indexOf("2")');
 
-  Assert.AreEqual(-1.0, Actual);
+  Assert.AreEqual<Double>(-1.0, Actual);
 end;
 
 procedure TGenericArrayMethodTests.LastIndexOf_OnArrayLikeObject_FindsLastElement;
@@ -306,16 +306,16 @@ begin
     'var o = { 0: 1, 1: 2, 2: 1, length: 3 };' + sLineBreak +
     'Array.prototype.lastIndexOf.call(o, 1)';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(2.0, Actual);
+  Assert.AreEqual<Double>(2.0, Actual);
 end;
 
 procedure TGenericArrayMethodTests.LastIndexOf_FromIndex_LimitsSearch;
 begin
-  const Actual = EvaluateNumber('[1, 2, 1].lastIndexOf(1, 1)');
+  const Actual: Double = EvaluateNumber('[1, 2, 1].lastIndexOf(1, 1)');
 
-  Assert.AreEqual(0.0, Actual);
+  Assert.AreEqual<Double>(0.0, Actual);
 end;
 
 procedure TGenericArrayMethodTests.Method_NonCallableCallbackOrNullishThis_ThrowsTypeError(const Statement: string);
@@ -333,9 +333,9 @@ begin
     'Array.prototype.forEach.call({ 0: 1, length: 1 }, function () { seen = this.n; }, ctx);' + sLineBreak +
     'seen';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(5.0, Actual);
+  Assert.AreEqual<Double>(5.0, Actual);
 end;
 
 procedure TGenericArrayMethodTests.Callback_PrimitiveThisArgInSloppyCode_IsBoxed(const MethodName: string);
@@ -383,9 +383,9 @@ begin
     COUNT_VISITS_OF_ARRAY + sLineBreak +
     'count';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(2.0, Actual);
+  Assert.AreEqual<Double>(2.0, Actual);
 end;
 
 procedure TGenericArrayMethodTests.ForEach_ArrayWithGap_SkipsTheGap;
@@ -397,9 +397,9 @@ begin
     COUNT_VISITS_OF_ARRAY + sLineBreak +
     'count * 10 + a.length';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(14.0, Actual);
+  Assert.AreEqual<Double>(14.0, Actual);
 end;
 
 procedure TGenericArrayMethodTests.IndexOf_DeletedArrayElement_FallsBackToPrototype;
@@ -412,9 +412,9 @@ begin
     'delete Array.prototype[1];' + sLineBreak +
     'seen';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(1.0, Actual);
+  Assert.AreEqual<Double>(1.0, Actual);
 end;
 
 procedure TGenericArrayMethodTests.ForEach_ObjectLength_IsConvertedWithValueOf;
@@ -425,9 +425,9 @@ begin
     COUNT_VISITS_OF_OBJECT + sLineBreak +
     'count';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(2.0, Actual);
+  Assert.AreEqual<Double>(2.0, Actual);
 end;
 
 procedure TGenericArrayMethodTests.ForEach_UnconvertibleLength_ThrowsTypeError;

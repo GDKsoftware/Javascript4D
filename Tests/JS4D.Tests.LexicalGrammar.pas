@@ -139,9 +139,9 @@ begin
   const Gap = Char(CodeUnit);
   const Source = Format('1%s+%s2', [Gap, Gap]);
 
-  const Actual = EvaluateNumber(Source);
+  const Actual: Double = EvaluateNumber(Source);
 
-  Assert.AreEqual(3.0, Actual);
+  Assert.AreEqual<Double>(3.0, Actual);
 end;
 
 procedure TLexicalGrammarTests.WhiteSpace_AfterRegExpLiteral_IsSkipped(const CodeUnit: Integer);
@@ -159,9 +159,9 @@ begin
   const Terminator = Char(CodeUnit);
   const Source = Format('var x = 1; // comment%sx = 2; x', [Terminator]);
 
-  const Actual = EvaluateNumber(Source);
+  const Actual: Double = EvaluateNumber(Source);
 
-  Assert.AreEqual(2.0, Actual);
+  Assert.AreEqual<Double>(2.0, Actual);
 end;
 
 procedure TLexicalGrammarTests.StringLiteral_WithRawLineTerminator_IsSyntaxError(const CodeUnit: Integer);
@@ -196,7 +196,7 @@ end;
 procedure TLexicalGrammarTests.NumericLiteral_Source_HasExpectedValue(const Source: string;
                                                                           const Expected: Double);
 begin
-  const Actual = EvaluateNumber(Source);
+  const Actual: Double = EvaluateNumber(Source);
 
   Assert.AreEqual(Expected, Actual);
 end;
@@ -221,31 +221,31 @@ begin
   const Literal = Format('"%s".charCodeAt(0)', [Escape]);
   const Script = Format('eval("%s")', [TJSTestSupport.EscapeForStringLiteral(Literal)]);
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
   Assert.AreEqual(Double(Expected), Actual, Literal);
 end;
 
 procedure TLexicalGrammarTests.StringLiteral_OctalEscapeFollowedByNonOctalDigit_KeepsTheDigit;
 begin
-  const FirstActual = EvaluateNumber('"\08".length');
-  const SecondActual = EvaluateNumber('"\08".charCodeAt(0)');
-  const ThirdActual = EvaluateNumber('"\08".charCodeAt(1)');
-  const FourthActual = EvaluateNumber('"\18".charCodeAt(1)');
+  const FirstActual: Double = EvaluateNumber('"\08".length');
+  const SecondActual: Double = EvaluateNumber('"\08".charCodeAt(0)');
+  const ThirdActual: Double = EvaluateNumber('"\08".charCodeAt(1)');
+  const FourthActual: Double = EvaluateNumber('"\18".charCodeAt(1)');
 
-  Assert.AreEqual(2.0, FirstActual);
-  Assert.AreEqual(0.0, SecondActual);
-  Assert.AreEqual(56.0, ThirdActual);
-  Assert.AreEqual(56.0, FourthActual);
+  Assert.AreEqual<Double>(2.0, FirstActual);
+  Assert.AreEqual<Double>(0.0, SecondActual);
+  Assert.AreEqual<Double>(56.0, ThirdActual);
+  Assert.AreEqual<Double>(56.0, FourthActual);
 end;
 
 procedure TLexicalGrammarTests.StringLiteral_ZeroEscapeNotFollowedByDigit_IsNull;
 begin
-  const FirstActual = EvaluateNumber('"\0".charCodeAt(0)');
-  const SecondActual = EvaluateNumber('"\0a".length');
+  const FirstActual: Double = EvaluateNumber('"\0".charCodeAt(0)');
+  const SecondActual: Double = EvaluateNumber('"\0a".length');
 
-  Assert.AreEqual(0.0, FirstActual);
-  Assert.AreEqual(2.0, SecondActual);
+  Assert.AreEqual<Double>(0.0, FirstActual);
+  Assert.AreEqual<Double>(2.0, SecondActual);
 end;
 
 procedure TLexicalGrammarTests.StringLiteral_NonOctalEscapeInSloppyCode_IsTheDigit;

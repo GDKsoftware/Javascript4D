@@ -54,7 +54,7 @@ procedure TArgumentsTests.Arguments_CountCall_LengthIsNumberOfPassedValues(const
 begin
   FEngine.Execute(COUNT_ARGUMENTS_SCRIPT);
 
-  const Actual = EvaluateNumber(Call);
+  const Actual: Double = EvaluateNumber(Call);
 
   Assert.AreEqual(Expected, Actual);
 end;
@@ -72,16 +72,16 @@ procedure TArgumentsTests.Arguments_ExtraArgumentsBeyondParameters_AreAvailable;
 begin
   FEngine.Execute('function first(a) { return arguments[2]; }');
 
-  const Actual = EvaluateNumber('first(1, 2, 9)');
+  const Actual: Double = EvaluateNumber('first(1, 2, 9)');
 
-  Assert.AreEqual(9.0, Actual);
+  Assert.AreEqual<Double>(9.0, Actual);
 end;
 
 procedure TArgumentsTests.Arguments_TwoCalls_EachCallGetsItsOwnObject(const Read: string; const Expected: Double);
 begin
   FEngine.Execute('function grab() { return arguments; } var a = grab(1); var b = grab(2);');
 
-  const Actual = EvaluateNumber(Read);
+  const Actual: Double = EvaluateNumber(Read);
 
   Assert.AreEqual(Expected, Actual);
 end;
@@ -91,18 +91,18 @@ begin
   FEngine.Execute('var next = (function() { var n = 0; return function() { n = n + 1; return n; }; })();');
   FEngine.Execute('next();');
 
-  const Actual = EvaluateNumber('next()');
+  const Actual: Double = EvaluateNumber('next()');
 
-  Assert.AreEqual(2.0, Actual);
+  Assert.AreEqual<Double>(2.0, Actual);
 end;
 
 procedure TArgumentsTests.Arguments_ParameterNamedArguments_ShadowsObject;
 begin
   FEngine.Execute('function shadow(arguments) { return arguments; }');
 
-  const Actual = EvaluateNumber('shadow(5)');
+  const Actual: Double = EvaluateNumber('shadow(5)');
 
-  Assert.AreEqual(5.0, Actual);
+  Assert.AreEqual<Double>(5.0, Actual);
 end;
 
 procedure TArgumentsTests.Arguments_InsideNestedFunction_RefersToInnerCall;
@@ -110,18 +110,18 @@ begin
   FEngine.Execute(
     'function outer() { function inner() { return arguments.length; } return inner(1, 2); }');
 
-  const Actual = EvaluateNumber('outer(1, 2, 3, 4)');
+  const Actual: Double = EvaluateNumber('outer(1, 2, 3, 4)');
 
-  Assert.AreEqual(2.0, Actual);
+  Assert.AreEqual<Double>(2.0, Actual);
 end;
 
 procedure TArgumentsTests.Arguments_ReadThroughEval_SeesCallArguments;
 begin
   FEngine.Execute('function viaEval() { return eval(''arguments.length''); }');
 
-  const Actual = EvaluateNumber('viaEval(1, 2, 3)');
+  const Actual: Double = EvaluateNumber('viaEval(1, 2, 3)');
 
-  Assert.AreEqual(3.0, Actual);
+  Assert.AreEqual<Double>(3.0, Actual);
 end;
 
 procedure TArgumentsTests.Arguments_TypeOfGlobalArguments_IsUndefined;

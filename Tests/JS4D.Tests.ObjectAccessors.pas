@@ -69,9 +69,9 @@ begin
     'var o = { get x() { calls++; return 41 + calls; } };' + sLineBreak +
     'o.x + o.x';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(85.0, Actual);
+  Assert.AreEqual<Double>(85.0, Actual);
 end;
 
 procedure TObjectAccessorTests.Setter_InObjectLiteral_RunsOnAssignment;
@@ -82,9 +82,9 @@ begin
     'o.x = 21;' + sLineBreak +
     'stored';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(42.0, Actual);
+  Assert.AreEqual<Double>(42.0, Actual);
 end;
 
 procedure TObjectAccessorTests.GetterAndSetter_SameName_FormOneAccessorProperty;
@@ -95,9 +95,9 @@ begin
     'o.x = 5;' + sLineBreak +
     'o.x';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(6.0, Actual);
+  Assert.AreEqual<Double>(6.0, Actual);
 end;
 
 procedure TObjectAccessorTests.Setter_ThenGetter_FormOneAccessorProperty;
@@ -108,9 +108,9 @@ begin
     'o.x = 5;' + sLineBreak +
     'o.x';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(6.0, Actual);
+  Assert.AreEqual<Double>(6.0, Actual);
 end;
 
 procedure TObjectAccessorTests.Getter_ReadThroughObject_ReceivesObjectAsThis;
@@ -119,9 +119,9 @@ begin
     'var o = { n: 7, get double() { return this.n * 2; } };' + sLineBreak +
     'o.double';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(14.0, Actual);
+  Assert.AreEqual<Double>(14.0, Actual);
 end;
 
 procedure TObjectAccessorTests.Accessor_KeyedByStringAndNumber_IsReadable;
@@ -130,9 +130,9 @@ begin
     'var o = { get "a b"() { return 1; }, get 7() { return 10; } };' + sLineBreak +
     'o["a b"] + o[7]';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(11.0, Actual);
+  Assert.AreEqual<Double>(11.0, Actual);
 end;
 
 procedure TObjectAccessorTests.Accessor_KeyedByReservedWord_IsReadable;
@@ -141,9 +141,9 @@ begin
     'var o = { get if() { return 3; }, set get(v) { } };' + sLineBreak +
     'o.if';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(3.0, Actual);
+  Assert.AreEqual<Double>(3.0, Actual);
 end;
 
 procedure TObjectAccessorTests.Accessor_Descriptor_IsEnumerableAndConfigurable;
@@ -165,9 +165,9 @@ begin
     'var p = { get: 1, set: 2 };' + sLineBreak +
     'o.get * 100 + p.get * 10 + p.set';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(312.0, Actual);
+  Assert.AreEqual<Double>(312.0, Actual);
 end;
 
 procedure TObjectAccessorTests.ObjectLiteral_DataPropertyAfterAccessor_ReplacesAccessor;
@@ -188,9 +188,9 @@ begin
     'var o = { x: 2, get x() { return 9; } };' + sLineBreak +
     'o.x';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(9.0, Actual);
+  Assert.AreEqual<Double>(9.0, Actual);
 end;
 
 procedure TObjectAccessorTests.Eval_InvalidAccessor_IsSyntaxError(const Source: string);

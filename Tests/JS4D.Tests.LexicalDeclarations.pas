@@ -225,9 +225,9 @@ procedure TLexicalDeclarationTests.Let_InBlock_ShadowsOuterBinding;
 begin
   const Script = 'var r = 1; var inner; { let r = 2; inner = r; } inner * 10 + r';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(21.0, Actual);
+  Assert.AreEqual<Double>(21.0, Actual);
 end;
 
 procedure TLexicalDeclarationTests.Let_WithoutInitializer_IsUndefined;
@@ -243,9 +243,9 @@ procedure TLexicalDeclarationTests.Let_MultipleDeclarators_AreAllBound;
 begin
   const Script = 'var r; { let a = 1, b = a + 1, c; r = a + b + (c === undefined ? 10 : 0); } r';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(13.0, Actual);
+  Assert.AreEqual<Double>(13.0, Actual);
 end;
 
 procedure TLexicalDeclarationTests.Let_InFunctionBody_IsVisibleToClosures;
@@ -254,9 +254,9 @@ begin
     'function make() { let count = 0; const step = 2; return function () { count += step; return count; }; }' + sLineBreak +
     'var next = make(); next(); next()';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(4.0, Actual);
+  Assert.AreEqual<Double>(4.0, Actual);
 end;
 
 procedure TLexicalDeclarationTests.TemporalDeadZone_Access_RaisesReferenceError(const Source: string);
@@ -268,9 +268,9 @@ end;
 
 procedure TLexicalDeclarationTests.Const_Read_ReturnsValue;
 begin
-  const Actual = EvaluateNumber('const c = 5; { const d = c + 1; } c');
+  const Actual: Double = EvaluateNumber('const c = 5; { const d = c + 1; } c');
 
-  Assert.AreEqual(5.0, Actual);
+  Assert.AreEqual<Double>(5.0, Actual);
 end;
 
 procedure TLexicalDeclarationTests.Const_Reassignment_RaisesTypeError(const Source: string);
@@ -301,9 +301,9 @@ begin
     'for (let i = 0; i < 3; i++) { fs.push(function () { return i; }); }' + sLineBreak +
     'fs[0]() + fs[1]() * 10 + fs[2]() * 100';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(210.0, Actual);
+  Assert.AreEqual<Double>(210.0, Actual);
 end;
 
 procedure TLexicalDeclarationTests.ForLet_Continue_KeepsFreshBindingPerIteration;
@@ -313,9 +313,9 @@ begin
     'for (let i = 0; i < 3; i++) { if (i == 1) continue; fs.push(function () { return i; }); }' + sLineBreak +
     'fs[0]() * 10 + fs[1]()';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(2.0, Actual);
+  Assert.AreEqual<Double>(2.0, Actual);
 end;
 
 procedure TLexicalDeclarationTests.ForLet_BreakAndContinue_LeaveLoopCorrectly;
@@ -325,9 +325,9 @@ begin
     'for (let i = 0; i < 5; i++) { if (i == 1) continue; if (i == 3) break; sum += i; }' + sLineBreak +
     'sum';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(2.0, Actual);
+  Assert.AreEqual<Double>(2.0, Actual);
 end;
 
 procedure TLexicalDeclarationTests.ForLet_ClosureInInitializerSeesInitialBinding;
@@ -337,9 +337,9 @@ begin
     'for (let i = 0, f = function () { return i; }; i < 2; i++) { probe = f; }' + sLineBreak +
     'probe()';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(0.0, Actual);
+  Assert.AreEqual<Double>(0.0, Actual);
 end;
 
 procedure TLexicalDeclarationTests.ForLet_AfterLoop_VariableIsNotVisible;
@@ -397,9 +397,9 @@ procedure TLexicalDeclarationTests.BlockFunction_CalledBeforeDeclaration_IsHoist
 begin
   const Script = 'var r; { r = f(); function f() { return 7; } } r';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(7.0, Actual);
+  Assert.AreEqual<Double>(7.0, Actual);
 end;
 
 procedure TLexicalDeclarationTests.BlockFunction_Sloppy_IsAlsoVisibleInFunctionAfterBlock;
@@ -408,9 +408,9 @@ begin
     'function outer() { { function inner() { return 3; } } return inner(); }' + sLineBreak +
     CALL_OUTER;
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(3.0, Actual);
+  Assert.AreEqual<Double>(3.0, Actual);
 end;
 
 procedure TLexicalDeclarationTests.BlockFunction_Sloppy_IsUndefinedBeforeBlock;
@@ -441,9 +441,9 @@ begin
     'function outer() { let f = 1; { function f() { } } return f; }' + sLineBreak +
     CALL_OUTER;
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(1.0, Actual);
+  Assert.AreEqual<Double>(1.0, Actual);
 end;
 
 procedure TLexicalDeclarationTests.BlockFunction_InIfWithoutBraces_IsVisibleAfterwards;
@@ -452,9 +452,9 @@ begin
     'function outer() { if (true) function h() { return 9; } return h(); }' + sLineBreak +
     CALL_OUTER;
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(9.0, Actual);
+  Assert.AreEqual<Double>(9.0, Actual);
 end;
 
 procedure TLexicalDeclarationTests.BlockFunction_ReassignedInsideBlock_KeepsOuterCopyFromDeclaration;
@@ -496,9 +496,9 @@ begin
   FEngine.Execute('let shared = 1; function bump() { shared++; }');
   FEngine.Execute('bump(); bump();');
 
-  const Actual = EvaluateNumber('shared');
+  const Actual: Double = EvaluateNumber('shared');
 
-  Assert.AreEqual(3.0, Actual);
+  Assert.AreEqual<Double>(3.0, Actual);
 end;
 
 procedure TLexicalDeclarationTests.GlobalConst_Reassignment_RaisesTypeError;
@@ -554,9 +554,9 @@ begin
   FEngine.Execute('Object.defineProperty((function () { return this; })(), "shadowed", { value: 1, configurable: true });');
   FEngine.Execute('let shadowed = 2;');
 
-  const Actual = EvaluateNumber('shadowed');
+  const Actual: Double = EvaluateNumber('shadowed');
 
-  Assert.AreEqual(2.0, Actual);
+  Assert.AreEqual<Double>(2.0, Actual);
 end;
 
 procedure TLexicalDeclarationTests.Eval_Let_IsNotVisibleOutsideEval;
@@ -583,9 +583,9 @@ begin
     'function f() { { let inner = 6; return eval("inner * 2"); } }' + sLineBreak +
     'f()';
 
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
-  Assert.AreEqual(12.0, Actual);
+  Assert.AreEqual<Double>(12.0, Actual);
 end;
 
 procedure TLexicalDeclarationTests.Eval_CompletionValue_IgnoresDeclarations(const Source: string; const Expected: string);

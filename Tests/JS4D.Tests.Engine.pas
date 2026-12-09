@@ -310,8 +310,8 @@ end;
 
 procedure TEngineTests.Execute_MathFloorCeil_ReturnsCorrectResult;
 begin
-  const FirstActual = EvaluateNumber('Math.floor(3.7)');
-  const SecondActual = EvaluateNumber('Math.ceil(3.2)');
+  const FirstActual: Double = EvaluateNumber('Math.floor(3.7)');
+  const SecondActual: Double = EvaluateNumber('Math.ceil(3.2)');
 
   Assert.AreEqual(Double(3), FirstActual);
   Assert.AreEqual(Double(4), SecondActual);
@@ -363,7 +363,7 @@ begin
   FEngine.Execute('var obj = { name: "test", value: 42 };');
 
   const FirstActual = EvaluateText('obj.name');
-  const SecondActual = EvaluateNumber('obj.value');
+  const SecondActual: Double = EvaluateNumber('obj.value');
 
   Assert.AreEqual('test', FirstActual);
   Assert.AreEqual(Double(42), SecondActual);
@@ -373,8 +373,8 @@ procedure TEngineTests.Execute_ObjectPropertyAssignment_UpdatesValue;
 begin
   FEngine.Execute('var obj = { x: 1 }; obj.x = 10; obj.y = 20;');
 
-  const FirstActual = EvaluateNumber('obj.x');
-  const SecondActual = EvaluateNumber('obj.y');
+  const FirstActual: Double = EvaluateNumber('obj.x');
+  const SecondActual: Double = EvaluateNumber('obj.y');
 
   Assert.AreEqual(Double(10), FirstActual);
   Assert.AreEqual(Double(20), SecondActual);

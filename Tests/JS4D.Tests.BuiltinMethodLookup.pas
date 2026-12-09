@@ -201,7 +201,7 @@ begin
 
   const Size = FEngine.Evaluate(Script);
 
-  Assert.AreEqual(3.0, Size.AsNumber);
+  Assert.AreEqual<Double>(3.0, Size.AsNumber);
 end;
 
 procedure TBuiltinMethodLookupTests.ArrayProperty_InheritedFromObjectPrototype_ReadsTheValue;

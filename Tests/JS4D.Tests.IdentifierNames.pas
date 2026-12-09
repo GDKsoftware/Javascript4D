@@ -187,55 +187,55 @@ procedure TIdentifierNamesTests.Variable_DeclaredWithEscape_IsReachableByPlainNa
 begin
   FEngine.Execute('var \u0061bc = 5;');
 
-  const Actual = EvaluateNumber('\u0061bc');
+  const Actual: Double = EvaluateNumber('\u0061bc');
 
-  Assert.AreEqual(5.0, Actual);
+  Assert.AreEqual<Double>(5.0, Actual);
 end;
 
 procedure TIdentifierNamesTests.Variable_ReferencedWithEscape_ReadsPlainName;
 begin
   FEngine.Execute('var total = 7;');
 
-  const Actual = EvaluateNumber('tot\u0061l');
+  const Actual: Double = EvaluateNumber('tot\u0061l');
 
-  Assert.AreEqual(7.0, Actual);
+  Assert.AreEqual<Double>(7.0, Actual);
 end;
 
 procedure TIdentifierNamesTests.PropertyName_EscapedKeywordInLiteral_IsAllowed;
 begin
-  const Actual = EvaluateNumber('({ i\u0066: 42 })["if"]');
+  const Actual: Double = EvaluateNumber('({ i\u0066: 42 })["if"]');
 
-  Assert.AreEqual(42.0, Actual);
+  Assert.AreEqual<Double>(42.0, Actual);
 end;
 
 procedure TIdentifierNamesTests.PropertyName_KeywordInLiteral_IsAllowed;
 begin
-  const Actual = EvaluateNumber('({ if: 1, var: 2 })["if"]');
+  const Actual: Double = EvaluateNumber('({ if: 1, var: 2 })["if"]');
 
-  Assert.AreEqual(1.0, Actual);
+  Assert.AreEqual<Double>(1.0, Actual);
 end;
 
 procedure TIdentifierNamesTests.PropertyName_KeywordAfterDot_IsAllowed;
 begin
-  const Actual = EvaluateNumber('({ "typeof": 3 }).typeof');
+  const Actual: Double = EvaluateNumber('({ "typeof": 3 }).typeof');
 
-  Assert.AreEqual(3.0, Actual);
+  Assert.AreEqual<Double>(3.0, Actual);
 end;
 
 procedure TIdentifierNamesTests.PropertyName_EscapedKeywordAfterDot_IsAllowed;
 begin
-  const Actual = EvaluateNumber('({ "if": 4 }).i\u0066');
+  const Actual: Double = EvaluateNumber('({ "if": 4 }).i\u0066');
 
-  Assert.AreEqual(4.0, Actual);
+  Assert.AreEqual<Double>(4.0, Actual);
 end;
 
 procedure TIdentifierNamesTests.PropertyName_LiteralsTrueAndNull_AreAllowed;
 begin
-  const FirstActual = EvaluateNumber('({ true: 5, null: 6 }).true');
-  const SecondActual = EvaluateNumber('({ true: 5, null: 6 }).null');
+  const FirstActual: Double = EvaluateNumber('({ true: 5, null: 6 }).true');
+  const SecondActual: Double = EvaluateNumber('({ true: 5, null: 6 }).null');
 
-  Assert.AreEqual(5.0, FirstActual);
-  Assert.AreEqual(6.0, SecondActual);
+  Assert.AreEqual<Double>(5.0, FirstActual);
+  Assert.AreEqual<Double>(6.0, SecondActual);
 end;
 
 procedure TIdentifierNamesTests.Identifier_EscapedKeywordAsVariable_IsSyntaxError;

@@ -105,16 +105,16 @@ const
 
 procedure TBuiltinAttributeTests.FunctionLength_DeclaredFunction_CountsFormalParameters;
 begin
-  const Actual = EvaluateNumber('function f(a, b, c) {} f.length');
+  const Actual: Double = EvaluateNumber('function f(a, b, c) {} f.length');
 
-  Assert.AreEqual(3.0, Actual);
+  Assert.AreEqual<Double>(3.0, Actual);
 end;
 
 procedure TBuiltinAttributeTests.FunctionLength_FunctionExpression_CountsFormalParameters;
 begin
-  const Actual = EvaluateNumber('(function (a, b) {}).length');
+  const Actual: Double = EvaluateNumber('(function (a, b) {}).length');
 
-  Assert.AreEqual(2.0, Actual);
+  Assert.AreEqual<Double>(2.0, Actual);
 end;
 
 procedure TBuiltinAttributeTests.FunctionLength_Descriptor_IsOwnReadOnlyNonEnumerable;
@@ -131,30 +131,30 @@ end;
 
 procedure TBuiltinAttributeTests.FunctionLength_Assignment_IsIgnored;
 begin
-  const Actual = EvaluateNumber('function f(a, b) {} f.length = 9; f.length');
+  const Actual: Double = EvaluateNumber('function f(a, b) {} f.length = 9; f.length');
 
-  Assert.AreEqual(2.0, Actual);
+  Assert.AreEqual<Double>(2.0, Actual);
 end;
 
 procedure TBuiltinAttributeTests.FunctionLength_FunctionConstructor_CountsParametersOfAllArguments;
 begin
-  const Actual = EvaluateNumber('new Function("a,b,c", "d,e", "").length');
+  const Actual: Double = EvaluateNumber('new Function("a,b,c", "d,e", "").length');
 
-  Assert.AreEqual(5.0, Actual);
+  Assert.AreEqual<Double>(5.0, Actual);
 end;
 
 procedure TBuiltinAttributeTests.FunctionLength_BoundFunction_SubtractsBoundArguments;
 begin
-  const Actual = EvaluateNumber('(function (a, b, c) {}).bind(null, 1, 2).length');
+  const Actual: Double = EvaluateNumber('(function (a, b, c) {}).bind(null, 1, 2).length');
 
-  Assert.AreEqual(1.0, Actual);
+  Assert.AreEqual<Double>(1.0, Actual);
 end;
 
 procedure TBuiltinAttributeTests.FunctionLength_BoundFunction_NeverNegative;
 begin
-  const Actual = EvaluateNumber('(function (a) {}).bind(null, 1, 2, 3).length');
+  const Actual: Double = EvaluateNumber('(function (a) {}).bind(null, 1, 2, 3).length');
 
-  Assert.AreEqual(0.0, Actual);
+  Assert.AreEqual<Double>(0.0, Actual);
 end;
 
 procedure TBuiltinAttributeTests.FunctionName_DeclaredFunction_IsDeclaredName;

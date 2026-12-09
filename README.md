@@ -295,6 +295,8 @@ msbuild Demo/JS4D.Demo.dproj /p:Configuration=Release /p:Platform=Win64
 
 Run the compiled test executable `JS4D.Tests.exe` from your build output directory.
 
+`Tests/run-linux64.ps1` builds the tests with the Linux64 compiler and the Ubuntu SDK that RAD Studio installed, and runs them under WSL.
+
 ## Conformance (test262)
 
 The `Conformance` folder holds a runner for [test262](https://github.com/tc39/test262), the ECMAScript conformance suite. It runs `test/language` and `test/built-ins` against JS4D and reports how many tests pass.

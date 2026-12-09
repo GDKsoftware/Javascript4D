@@ -151,7 +151,7 @@ end;
 
 procedure TWithStatementTests.With_Script_ReturnsNumber(const Script: string; const Expected: Double);
 begin
-  const Actual = EvaluateNumber(Script);
+  const Actual: Double = EvaluateNumber(Script);
 
   Assert.AreEqual(Expected, Actual);
 end;

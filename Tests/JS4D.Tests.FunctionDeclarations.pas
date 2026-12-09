@@ -65,7 +65,7 @@ begin
     'function foo() {}' + sLineBreak +
     'foo.marker';
 
-  Assert.AreEqual(5.0, FEngine.Evaluate(Script).AsNumber);
+  Assert.AreEqual<Double>(5.0, FEngine.Evaluate(Script).AsNumber);
 end;
 
 procedure TFunctionDeclarationTests.Hoisting_PrototypeAssignedBeforeDeclaration_IsUsedByNew;
@@ -88,7 +88,7 @@ begin
     '  return inner.marker;' + sLineBreak +
     '})()';
 
-  Assert.AreEqual(7.0, FEngine.Evaluate(Script).AsNumber);
+  Assert.AreEqual<Double>(7.0, FEngine.Evaluate(Script).AsNumber);
 end;
 
 procedure TFunctionDeclarationTests.Hoisting_DeclarationReachedTwice_KeepsSameFunctionObject;
@@ -124,7 +124,7 @@ begin
     'function foo() {}' + sLineBreak +
     'foo';
 
-  Assert.AreEqual(3.0, FEngine.Evaluate(Script).AsNumber);
+  Assert.AreEqual<Double>(3.0, FEngine.Evaluate(Script).AsNumber);
 end;
 
 procedure TFunctionDeclarationTests.Hoisting_DeclarationInsideBlock_IsUndefinedBeforeTheBlockIsEvaluated;
@@ -145,7 +145,7 @@ begin
     'var instance = new Holder();' + sLineBreak +
     'instance[1] + instance.length * 10 + ((0 in instance) ? 100 : 0) + (instance.hasOwnProperty(0) ? 1000 : 0)';
 
-  Assert.AreEqual(128.0, FEngine.Evaluate(Script).AsNumber);
+  Assert.AreEqual<Double>(128.0, FEngine.Evaluate(Script).AsNumber);
 end;
 
 end.

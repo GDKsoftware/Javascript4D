@@ -86,28 +86,28 @@ procedure TPrototypeTests.New_PropertyOnPrototype_IsReadFromInstance;
 begin
   FEngine.Execute('function Point() {} Point.prototype.size = 5; var p = new Point();');
 
-  const Actual = EvaluateNumber('p.size');
+  const Actual: Double = EvaluateNumber('p.size');
 
-  Assert.AreEqual(5.0, Actual);
+  Assert.AreEqual<Double>(5.0, Actual);
 end;
 
 procedure TPrototypeTests.New_ReplacedPrototype_IsUsedByNewObjects;
 begin
   FEngine.Execute('function Point() {} Point.prototype = { size: 7 }; var p = new Point();');
 
-  const Actual = EvaluateNumber('p.size');
+  const Actual: Double = EvaluateNumber('p.size');
 
-  Assert.AreEqual(7.0, Actual);
+  Assert.AreEqual<Double>(7.0, Actual);
 end;
 
 procedure TPrototypeTests.New_ConstructorReturningObject_ReplacesInstance;
 begin
   FEngine.Execute('function Point() { return { size: 3 }; } var p = new Point();');
 
-  const Size = EvaluateNumber('p.size');
+  const Size: Double = EvaluateNumber('p.size');
   const IsInstance = EvaluateBoolean('p instanceof Point');
 
-  Assert.AreEqual(3.0, Size);
+  Assert.AreEqual<Double>(3.0, Size);
   Assert.IsFalse(IsInstance);
 end;
 

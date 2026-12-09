@@ -188,7 +188,7 @@ end;
 
 procedure TTemplateLiteralTests.Template_Script_ReturnsNumber(const Source: string; const Expected: Double);
 begin
-  const Actual = EvaluateNumber(Source);
+  const Actual: Double = EvaluateNumber(Source);
 
   Assert.AreEqual(Expected, Actual);
 end;

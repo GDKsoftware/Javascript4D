@@ -204,7 +204,7 @@ procedure TFunctionSourceTextTests.Call_FunctionConstructor_DoesNotBindAnonymous
 begin
   FEngine.Execute('var anonymous = 42;');
 
-  Assert.AreEqual(42.0, FEngine.Evaluate('Function("return anonymous")()').AsNumber);
+  Assert.AreEqual<Double>(42.0, FEngine.Evaluate('Function("return anonymous")()').AsNumber);
 end;
 
 end.
