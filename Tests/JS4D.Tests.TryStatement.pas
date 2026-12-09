@@ -35,12 +35,22 @@ type
 
     [Test]
     procedure Throw_InsideTryWithCatch_RunsCatchThenFinalizer;
+
+    [Test]
+    [TestCase('Return', 'function leave() { try { throw 1; } catch (e) { return 1; } }#return', '#')]
+    [TestCase('Throw', 'function leave() { try { throw 1; } catch (e) { throw 1; } }#throw', '#')]
+    [TestCase('Break', 'function leave() { for (;;) { try { throw 1; } catch (e) { break; } } return 1; }#break', '#')]
+    procedure LeaveCatchBlock_ManyTimesInOneThread_KeepsRunning(const Declaration: string; const Kind: string);
   end;
 
 implementation
 
+uses
+  System.SysUtils;
+
 const
   LOG_DECLARATION = 'var log = 0;';
+  CATCH_BLOCK_EXITS = 100;
 
 procedure TTryStatementTests.Return_InsideTryBlock_ReturnsValueWithoutRunningCatch;
 begin
@@ -138,6 +148,17 @@ begin
   const Actual: Double = EvaluateNumber(Script);
 
   Assert.AreEqual<Double>(8.0, Actual);
+end;
+
+procedure TTryStatementTests.LeaveCatchBlock_ManyTimesInOneThread_KeepsRunning(const Declaration: string;
+                                                                              const Kind: string);
+begin
+  const Script = Format('%s var left = 0; for (var i = 0; i < %d; i++) { try { leave(); } catch (e) { } left++; } left',
+                        [Declaration, CATCH_BLOCK_EXITS]);
+
+  const Actual: Double = EvaluateNumber(Script);
+
+  Assert.AreEqual<Double>(CATCH_BLOCK_EXITS, Actual, Kind);
 end;
 
 end.

@@ -2820,10 +2820,11 @@ end;
 
 function TJSInterpreter.RunBlockWithHandler(const Node: TJSTryStatement): TJSValue;
 begin
-  Result := TJSValue.CreateUndefined;
+  var Thrown: TJSValue;
 
   try
     Result := Visit(Node.Block);
+    Exit;
   except
     on EJSExecutionInterrupted do
       raise;
@@ -2835,10 +2836,11 @@ begin
       if not IsCaught then
         raise;
 
-      const Thrown = ExceptionToValue(Error);
-      Result := VisitCatchClause(Node.Handler, Thrown);
+      Thrown := ExceptionToValue(Error);
     end;
   end;
+
+  Result := VisitCatchClause(Node.Handler, Thrown);
 end;
 
 class function TJSInterpreter.IsEngineFault(const Error: Exception): Boolean;
