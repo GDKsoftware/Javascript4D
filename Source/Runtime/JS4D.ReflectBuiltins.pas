@@ -82,6 +82,7 @@ implementation
 uses
   JS4D.Errors,
   JS4D.ArrayLike,
+  JS4D.BinaryData,
   JS4D.ObjectOperations,
   JS4D.PropertyDescriptors;
 
@@ -218,8 +219,7 @@ begin
 
   const DescriptorValue = TJSArrayLike.Argument(Args, 2);
   const Definition = TJSPropertyDescriptors.ToDefinition(DescriptorValue);
-  const Checked = TJSPropertyDescriptors.WithCheckedLength(Target, Key, Definition, FInterpreter.Limits);
-  const IsDefined = Target.DefineOwnProperty(Key, Checked);
+  const IsDefined = Target.DefineOwnProperty(Key, Definition);
 
   Result := TJSValue.CreateBoolean(IsDefined);
 end;
@@ -294,8 +294,10 @@ end;
 function TJSReflectBuiltins.OwnKeys(const Args: TArray<TJSValue>): TJSValue;
 begin
   const Target = RequireTarget(Args, OWN_KEYS_NAME);
+  TJSBinaryKeys.EnsureKeyCountWithin(Target, FInterpreter.Limits);
 
   const Keys = TJSObjectOperations.OwnKeys(Target);
+  FInterpreter.Limits.EnsureArrayLength(Length(Keys));
 
   Result := ArrayFromKeys(Keys);
 end;

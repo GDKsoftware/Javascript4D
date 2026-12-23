@@ -46,6 +46,7 @@ type
       FPromiseBuiltins: TJSPromiseBuiltins;
       FArrayIteratorPrototype: IJSObject;
       FPrograms: TList<TJSProgram>;
+      FIsCollectionPending: Boolean;
       FOnConsoleOutput: TConsoleOutputHandler;
 
     class function ArrayIntrinsicRole(const MethodName: string): TJSIntrinsicRole; static;
@@ -65,6 +66,7 @@ type
 
     function ParseProgram(const Source: string; const IsStrictContext: Boolean;
                           const Context: TJSSourceContext): TJSProgram;
+    procedure CollectPendingGarbage;
     function ParseScript(const Source: string): TJSProgram;
     procedure FreeBuiltinSets;
 
@@ -414,6 +416,8 @@ end;
 
 function TJSEngine.Execute(const Source: string): TJSValue;
 begin
+  CollectPendingGarbage;
+
   const Script = ParseScript(Source);
 
   Result := FInterpreter.Execute(Script);
@@ -421,11 +425,30 @@ end;
 
 procedure TJSEngine.RunPendingJobs;
 begin
+  CollectPendingGarbage;
+
   FInterpreter.RunPendingJobs;
 end;
 
+procedure TJSEngine.CollectPendingGarbage;
+begin
+  const CanCollectNow = (FIsCollectionPending and (not FInterpreter.IsRunningScript));
+  if CanCollectNow then
+    CollectGarbage;
+end;
+
+// A running script keeps values on the native stack that the collector cannot see, and it
+// runs from a program that must stay alive. A call made while a script runs is therefore
+// postponed until the next run starts.
 procedure TJSEngine.CollectGarbage;
 begin
+  if FInterpreter.IsRunningScript then
+  begin
+    FIsCollectionPending := True;
+    Exit;
+  end;
+
+  FIsCollectionPending := False;
   FInterpreter.CollectGarbage;
 
   const LiveSet = TDictionary<TObject, Byte>.Create;

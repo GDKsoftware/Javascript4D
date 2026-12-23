@@ -17,6 +17,14 @@ uses
   JS4D.Conversions;
 
 type
+  TJSArrayIterationContext = record
+    Executor: TJSCallbackExecutor;
+    ArrayPrototype: IJSObject;
+    Limits: TJSLimits;
+    CountStep: TJSStepCounter;
+    BeforeElements: TProc;
+  end;
+
   TJSArrayIteration = class
   private
     type
@@ -68,70 +76,47 @@ type
 
     class function TryFindMethod(const MethodName: string; out Method: TIterationMethod): Boolean; static;
     class function HasElementWithOutcome(const MethodName: string; const Target: IJSObject;
-                                         const Args: TArray<TJSValue>; const Executor: TJSCallbackExecutor;
+                                         const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext;
                                          const Outcome: Boolean): Boolean; static;
-    class function CallWithCallback(const Method: TIterationMethod; const Target: IJSObject;
-                                    const Args: TArray<TJSValue>; const Executor: TJSCallbackExecutor;
-                                    const ArrayPrototype: IJSObject; const Limits: TJSLimits;
-                                    const BeforeElements: TProc): TJSValue; static;
-    class function CallWithoutCallback(const Method: TIterationMethod; const Target: IJSObject;
-                                       const Args: TArray<TJSValue>; const ArrayPrototype: IJSObject;
-                                       const Limits: TJSLimits; const BeforeElements: TProc): TJSValue; static;
-    class function FindReduceStart(const Target: IJSObject; const Args: TArray<TJSValue>; const Count: Int64;
-                                   const Step: Integer): TReduceStart; static;
+    class function CallWithCallback(const Method: TIterationMethod; const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TJSValue; static;
+    class function CallWithoutCallback(const Method: TIterationMethod; const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TJSValue; static;
+    class function FindReduceStart(const Target: IJSObject; const Args: TArray<TJSValue>; const Count: Int64; const Step: Integer; const Context: TJSArrayIterationContext): TReduceStart; static;
     class function IncludesStart(const Args: TArray<TJSValue>; const Count: Int64): Int64; static;
     class function LastIndexStart(const Args: TArray<TJSValue>; const Count: Int64): Int64; static;
-    class procedure NotifyBeforeElements(const BeforeElements: TProc); static;
+    class procedure NotifyBeforeElements(const Context: TJSArrayIterationContext); static;
     class function ToIntegerClamped(const Value: TJSValue): Int64; static;
     class function RequireCallback(const MethodName: string; const Args: TArray<TJSValue>): IJSFunction; static;
     class function CallbackArguments(const Element: TJSValue; const Index: Int64;
                                      const Target: IJSObject): TArray<TJSValue>; static;
 
-    class function ForEach(const Target: IJSObject; const Args: TArray<TJSValue>;
-                           const Executor: TJSCallbackExecutor): TJSValue; static;
-    class function Map(const Target: IJSObject; const Args: TArray<TJSValue>; const Executor: TJSCallbackExecutor;
-                       const ArrayPrototype: IJSObject; const BeforeElements: TProc): TJSValue; static;
-    class function Filter(const Target: IJSObject; const Args: TArray<TJSValue>; const Executor: TJSCallbackExecutor;
-                          const ArrayPrototype: IJSObject; const BeforeElements: TProc): TJSValue; static;
-    class function Some(const Target: IJSObject; const Args: TArray<TJSValue>;
-                        const Executor: TJSCallbackExecutor): TJSValue; static;
-    class function Every(const Target: IJSObject; const Args: TArray<TJSValue>;
-                         const Executor: TJSCallbackExecutor): TJSValue; static;
-    class function Reduce(const Target: IJSObject; const Args: TArray<TJSValue>;
-                          const Executor: TJSCallbackExecutor): TJSValue; static;
-    class function ReduceInDirection(const Target: IJSObject; const Args: TArray<TJSValue>;
-                                     const Executor: TJSCallbackExecutor; const MethodName: string;
-                                     const Step: Integer): TJSValue; static;
-    class function ReduceRight(const Target: IJSObject; const Args: TArray<TJSValue>;
-                               const Executor: TJSCallbackExecutor): TJSValue; static;
-    class function FindMatch(const MethodName: string; const Target: IJSObject; const Args: TArray<TJSValue>;
-                             const Executor: TJSCallbackExecutor): TFindMatch; static;
-    class function Find(const Target: IJSObject; const Args: TArray<TJSValue>;
-                        const Executor: TJSCallbackExecutor): TJSValue; static;
-    class function FindIndex(const Target: IJSObject; const Args: TArray<TJSValue>;
-                             const Executor: TJSCallbackExecutor): TJSValue; static;
-    class function IndexOf(const Target: IJSObject; const Args: TArray<TJSValue>): TJSValue; static;
+    class function ForEach(const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TJSValue; static;
+    class function Map(const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TJSValue; static;
+    class function Filter(const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TJSValue; static;
+    class function Some(const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TJSValue; static;
+    class function Every(const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TJSValue; static;
+    class function Reduce(const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TJSValue; static;
+    class function ReduceInDirection(const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext; const MethodName: string; const Step: Integer): TJSValue; static;
+    class function ReduceRight(const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TJSValue; static;
+    class function FindMatch(const MethodName: string; const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TFindMatch; static;
+    class function Find(const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TJSValue; static;
+    class function FindIndex(const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TJSValue; static;
+    class function IndexOf(const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TJSValue; static;
     class function ReadElement(const Target: IJSObject; const Index: Int64): TJSValue; static;
     class function At(const Target: IJSObject; const Args: TArray<TJSValue>): TJSValue; static;
-    class function Includes(const Target: IJSObject; const Args: TArray<TJSValue>): TJSValue; static;
+    class function Includes(const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TJSValue; static;
     class function FlatDepth(const Args: TArray<TJSValue>): Double; static;
     class procedure FlattenInto(const Flattened: IJSArray; const Source: IJSObject; const SourceLength: Int64;
                                 const Depth: Double; const Level: Integer; const Mapper: IJSFunction;
-                                const Executor: TJSCallbackExecutor; const Limits: TJSLimits); static;
-    class function Flat(const Target: IJSObject; const Args: TArray<TJSValue>; const ArrayPrototype: IJSObject;
-                        const Limits: TJSLimits; const BeforeElements: TProc): TJSValue; static;
-    class function FlatMap(const Target: IJSObject; const Args: TArray<TJSValue>;
-                           const Executor: TJSCallbackExecutor; const ArrayPrototype: IJSObject;
-                           const Limits: TJSLimits; const BeforeElements: TProc): TJSValue; static;
-    class function LastIndexOf(const Target: IJSObject; const Args: TArray<TJSValue>): TJSValue; static;
+                                const Context: TJSArrayIterationContext); static;
+    class function Flat(const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TJSValue; static;
+    class function FlatMap(const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TJSValue; static;
+    class function LastIndexOf(const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TJSValue; static;
 
   public
     class function Handles(const MethodName: string): Boolean; static;
     class function CreatesResultArray(const MethodName: string): Boolean; static;
     class function StartsEmpty(const MethodName: string): Boolean; static;
-    class function Call(const Target: IJSObject; const MethodName: string; const Args: TArray<TJSValue>;
-                        const Executor: TJSCallbackExecutor; const ArrayPrototype: IJSObject;
-                        const Limits: TJSLimits; const BeforeElements: TProc = nil): TJSValue; static;
+    class function Call(const Target: IJSObject; const MethodName: string; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TJSValue; static;
   end;
 
 implementation
@@ -170,47 +155,38 @@ begin
   Result := (TryFindMethod(MethodName, Method) and (Method in EMPTY_RESULT_METHODS));
 end;
 
-class function TJSArrayIteration.CallWithCallback(const Method: TIterationMethod; const Target: IJSObject;
-                                                 const Args: TArray<TJSValue>; const Executor: TJSCallbackExecutor;
-                                                 const ArrayPrototype: IJSObject; const Limits: TJSLimits;
-                                                 const BeforeElements: TProc): TJSValue;
+class function TJSArrayIteration.CallWithCallback(const Method: TIterationMethod; const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TJSValue;
 begin
   case Method of
-    TIterationMethod.ForEach     : Result := ForEach(Target, Args, Executor);
-    TIterationMethod.Map         : Result := Map(Target, Args, Executor, ArrayPrototype, BeforeElements);
-    TIterationMethod.Filter      : Result := Filter(Target, Args, Executor, ArrayPrototype, BeforeElements);
-    TIterationMethod.Some        : Result := Some(Target, Args, Executor);
-    TIterationMethod.Every       : Result := Every(Target, Args, Executor);
-    TIterationMethod.Reduce      : Result := Reduce(Target, Args, Executor);
-    TIterationMethod.ReduceRight : Result := ReduceRight(Target, Args, Executor);
-    TIterationMethod.Find        : Result := Find(Target, Args, Executor);
-    TIterationMethod.FindIndex   : Result := FindIndex(Target, Args, Executor);
-    TIterationMethod.FlatMap     : Result := FlatMap(Target, Args, Executor, ArrayPrototype, Limits, BeforeElements);
+    TIterationMethod.ForEach     : Result := ForEach(Target, Args, Context);
+    TIterationMethod.Map         : Result := Map(Target, Args, Context);
+    TIterationMethod.Filter      : Result := Filter(Target, Args, Context);
+    TIterationMethod.Some        : Result := Some(Target, Args, Context);
+    TIterationMethod.Every       : Result := Every(Target, Args, Context);
+    TIterationMethod.Reduce      : Result := Reduce(Target, Args, Context);
+    TIterationMethod.ReduceRight : Result := ReduceRight(Target, Args, Context);
+    TIterationMethod.Find        : Result := Find(Target, Args, Context);
+    TIterationMethod.FindIndex   : Result := FindIndex(Target, Args, Context);
+    TIterationMethod.FlatMap     : Result := FlatMap(Target, Args, Context);
   else
     raise ENotSupportedException.CreateFmt(UNSUPPORTED_METHOD, [METHODS[Method].Name]);
   end;
 end;
 
-class function TJSArrayIteration.CallWithoutCallback(const Method: TIterationMethod; const Target: IJSObject;
-                                                    const Args: TArray<TJSValue>; const ArrayPrototype: IJSObject;
-                                                    const Limits: TJSLimits;
-                                                    const BeforeElements: TProc): TJSValue;
+class function TJSArrayIteration.CallWithoutCallback(const Method: TIterationMethod; const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TJSValue;
 begin
   case Method of
-    TIterationMethod.IndexOf     : Result := IndexOf(Target, Args);
-    TIterationMethod.Includes    : Result := Includes(Target, Args);
+    TIterationMethod.IndexOf     : Result := IndexOf(Target, Args, Context);
+    TIterationMethod.Includes    : Result := Includes(Target, Args, Context);
     TIterationMethod.At          : Result := At(Target, Args);
-    TIterationMethod.Flat        : Result := Flat(Target, Args, ArrayPrototype, Limits, BeforeElements);
-    TIterationMethod.LastIndexOf : Result := LastIndexOf(Target, Args);
+    TIterationMethod.Flat        : Result := Flat(Target, Args, Context);
+    TIterationMethod.LastIndexOf : Result := LastIndexOf(Target, Args, Context);
   else
     raise ENotSupportedException.CreateFmt(UNSUPPORTED_METHOD, [METHODS[Method].Name]);
   end;
 end;
 
-class function TJSArrayIteration.Call(const Target: IJSObject; const MethodName: string;
-                                      const Args: TArray<TJSValue>; const Executor: TJSCallbackExecutor;
-                                      const ArrayPrototype: IJSObject; const Limits: TJSLimits;
-                                      const BeforeElements: TProc): TJSValue;
+class function TJSArrayIteration.Call(const Target: IJSObject; const MethodName: string; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TJSValue;
 begin
   if not Assigned(Target) then
     raise TJSErrorFactory.ArrayMethodOnNullOrUndefined(MethodName);
@@ -220,9 +196,9 @@ begin
     raise ENotSupportedException.CreateFmt(UNSUPPORTED_METHOD, [MethodName]);
 
   if Method in CALLBACK_METHODS then
-    Result := CallWithCallback(Method, Target, Args, Executor, ArrayPrototype, Limits, BeforeElements)
+    Result := CallWithCallback(Method, Target, Args, Context)
   else
-    Result := CallWithoutCallback(Method, Target, Args, ArrayPrototype, Limits, BeforeElements);
+    Result := CallWithoutCallback(Method, Target, Args, Context);
 end;
 
 class function TJSArrayIteration.ReadElement(const Target: IJSObject; const Index: Int64): TJSValue;
@@ -267,7 +243,7 @@ begin
     Result := Trunc(FromIndex);
 end;
 
-class function TJSArrayIteration.Includes(const Target: IJSObject; const Args: TArray<TJSValue>): TJSValue;
+class function TJSArrayIteration.Includes(const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TJSValue;
 begin
   Result := TJSValue.CreateBoolean(False);
 
@@ -280,6 +256,8 @@ begin
   const SearchElement = TJSArrayLike.Argument(Args, 0);
   for var Index: Int64 := Start to Count - 1 do
   begin
+    Context.CountStep();
+
     const Element = TJSArrayLike.GetElement(Target, Index);
     const IsSame = Element.StrictEquals(SearchElement) or (Element.IsNaN and SearchElement.IsNaN);
     if IsSame then
@@ -301,11 +279,12 @@ end;
 
 class procedure TJSArrayIteration.FlattenInto(const Flattened: IJSArray; const Source: IJSObject;
                                               const SourceLength: Int64; const Depth: Double; const Level: Integer;
-                                              const Mapper: IJSFunction; const Executor: TJSCallbackExecutor;
-                                              const Limits: TJSLimits);
+                                              const Mapper: IJSFunction; const Context: TJSArrayIterationContext);
 begin
   for var Index: Int64 := 0 to SourceLength - 1 do
   begin
+    Context.CountStep();
+
     var Element: TJSValue;
     if not TJSArrayLike.TryGetElement(Source, Index, Element) then
       Continue;
@@ -313,59 +292,54 @@ begin
     if Assigned(Mapper) then
     begin
       const MapperArguments = CallbackArguments(Element, Index, Source);
-      Element := Executor(Mapper, MapperArguments);
+      Element := Context.Executor(Mapper, MapperArguments);
     end;
 
     const ShouldFlatten = (Depth > 0) and TJSObjectOperations.IsArray(Element);
     if ShouldFlatten then
     begin
-      Limits.EnsureNestingDepth(Level + 1);
+      Context.Limits.EnsureNestingDepth(Level + 1);
 
       const Nested = Element.ToObject;
       const NestedLength = TJSArrayLike.ToLength(Nested);
-      FlattenInto(Flattened, Nested, NestedLength, Depth - 1, Level + 1, nil, Executor, Limits);
+      FlattenInto(Flattened, Nested, NestedLength, Depth - 1, Level + 1, nil, Context);
       Continue;
     end;
 
-    Limits.EnsureArrayLength(Int64(Flattened.Length) + 1);
     Flattened.Push(Element);
   end;
 end;
 
-class function TJSArrayIteration.Flat(const Target: IJSObject; const Args: TArray<TJSValue>;
-                                      const ArrayPrototype: IJSObject; const Limits: TJSLimits;
-                                      const BeforeElements: TProc): TJSValue;
+class function TJSArrayIteration.Flat(const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TJSValue;
 begin
   const SourceLength = TJSArrayLike.ToLength(Target);
   const Depth = FlatDepth(Args);
-  NotifyBeforeElements(BeforeElements);
+  NotifyBeforeElements(Context);
 
   const Flattened: IJSArray = TJSArray.Create;
-  Flattened.Prototype := ArrayPrototype;
-  FlattenInto(Flattened, Target, SourceLength, Depth, 0, nil, nil, Limits);
+  Flattened.Prototype := Context.ArrayPrototype;
+  FlattenInto(Flattened, Target, SourceLength, Depth, 0, nil, Context);
 
   Result := TJSValue.CreateObject(Flattened);
 end;
 
-class function TJSArrayIteration.FlatMap(const Target: IJSObject; const Args: TArray<TJSValue>;
-                                         const Executor: TJSCallbackExecutor; const ArrayPrototype: IJSObject;
-                                         const Limits: TJSLimits; const BeforeElements: TProc): TJSValue;
+class function TJSArrayIteration.FlatMap(const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TJSValue;
 begin
   const SourceLength = TJSArrayLike.ToLength(Target);
   const Mapper = RequireCallback(METHOD_FLAT_MAP, Args);
-  NotifyBeforeElements(BeforeElements);
+  NotifyBeforeElements(Context);
 
   const Flattened: IJSArray = TJSArray.Create;
-  Flattened.Prototype := ArrayPrototype;
-  FlattenInto(Flattened, Target, SourceLength, 1, 0, Mapper, Executor, Limits);
+  Flattened.Prototype := Context.ArrayPrototype;
+  FlattenInto(Flattened, Target, SourceLength, 1, 0, Mapper, Context);
 
   Result := TJSValue.CreateObject(Flattened);
 end;
 
-class procedure TJSArrayIteration.NotifyBeforeElements(const BeforeElements: TProc);
+class procedure TJSArrayIteration.NotifyBeforeElements(const Context: TJSArrayIterationContext);
 begin
-  if Assigned(BeforeElements) then
-    BeforeElements();
+  if Assigned(Context.BeforeElements) then
+    Context.BeforeElements();
 end;
 
 class function TJSArrayIteration.ToIntegerClamped(const Value: TJSValue): Int64;
@@ -392,49 +366,52 @@ begin
   Result := [Element, TJSValue.CreateNumber(Index), TJSValue.CreateObject(Target)];
 end;
 
-class function TJSArrayIteration.ForEach(const Target: IJSObject; const Args: TArray<TJSValue>;
-                                         const Executor: TJSCallbackExecutor): TJSValue;
+class function TJSArrayIteration.ForEach(const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TJSValue;
 begin
   const Count = TJSArrayLike.ToLength(Target);
   const Callback = RequireCallback(METHOD_FOR_EACH, Args);
 
   for var Index: Int64 := 0 to Count - 1 do
   begin
+    Context.CountStep();
+
     var Element: TJSValue;
     if TJSArrayLike.TryGetElement(Target, Index, Element) then
     begin
       const CallbackArgs = CallbackArguments(Element, Index, Target);
-      Executor(Callback, CallbackArgs);
+      Context.Executor(Callback, CallbackArgs);
     end;
   end;
 
   Result := TJSValue.CreateUndefined;
 end;
 
-class function TJSArrayIteration.Map(const Target: IJSObject; const Args: TArray<TJSValue>;
-                                     const Executor: TJSCallbackExecutor; const ArrayPrototype: IJSObject;
-                                     const BeforeElements: TProc): TJSValue;
+class function TJSArrayIteration.Map(const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TJSValue;
 begin
   const Count = TJSArrayLike.ToLength(Target);
   const Callback = RequireCallback(METHOD_MAP, Args);
-  NotifyBeforeElements(BeforeElements);
+  NotifyBeforeElements(Context);
   const ExceedsArrayLength = (Count > MaxInt);
   if ExceedsArrayLength then
     raise TJSErrorFactory.InvalidArrayLength;
 
+  Context.Limits.EnsureArrayLength(Count);
+
   const Mapped: IJSArray = TJSArray.Create;
-  Mapped.Prototype := ArrayPrototype;
+  Mapped.Prototype := Context.ArrayPrototype;
   const HasElements = (Count > 0);
   if HasElements then
     Mapped[Integer(Count - 1)] := TJSValue.CreateUndefined;
 
   for var Index: Int64 := 0 to Count - 1 do
   begin
+    Context.CountStep();
+
     var Element: TJSValue;
     if TJSArrayLike.TryGetElement(Target, Index, Element) then
     begin
       const CallbackArgs = CallbackArguments(Element, Index, Target);
-      const MappedElement = Executor(Callback, CallbackArgs);
+      const MappedElement = Context.Executor(Callback, CallbackArgs);
       Mapped[Integer(Index)] := MappedElement;
     end;
   end;
@@ -442,24 +419,24 @@ begin
   Result := TJSValue.CreateObject(Mapped);
 end;
 
-class function TJSArrayIteration.Filter(const Target: IJSObject; const Args: TArray<TJSValue>;
-                                        const Executor: TJSCallbackExecutor;
-                                        const ArrayPrototype: IJSObject; const BeforeElements: TProc): TJSValue;
+class function TJSArrayIteration.Filter(const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TJSValue;
 begin
   const Count = TJSArrayLike.ToLength(Target);
   const Callback = RequireCallback(METHOD_FILTER, Args);
-  NotifyBeforeElements(BeforeElements);
+  NotifyBeforeElements(Context);
   const Kept: IJSArray = TJSArray.Create;
-  Kept.Prototype := ArrayPrototype;
+  Kept.Prototype := Context.ArrayPrototype;
 
   for var Index: Int64 := 0 to Count - 1 do
   begin
+    Context.CountStep();
+
     var Element: TJSValue;
     if not TJSArrayLike.TryGetElement(Target, Index, Element) then
       Continue;
 
     const CallbackArgs = CallbackArguments(Element, Index, Target);
-    const CallbackResult = Executor(Callback, CallbackArgs);
+    const CallbackResult = Context.Executor(Callback, CallbackArgs);
     if CallbackResult.ToBoolean then
       Kept.Push(Element);
   end;
@@ -469,7 +446,7 @@ end;
 
 class function TJSArrayIteration.HasElementWithOutcome(const MethodName: string; const Target: IJSObject;
                                                          const Args: TArray<TJSValue>;
-                                                         const Executor: TJSCallbackExecutor;
+                                                         const Context: TJSArrayIterationContext;
                                                          const Outcome: Boolean): Boolean;
 begin
   const Count = TJSArrayLike.ToLength(Target);
@@ -477,12 +454,14 @@ begin
 
   for var Index: Int64 := 0 to Count - 1 do
   begin
+    Context.CountStep();
+
     var Element: TJSValue;
     if not TJSArrayLike.TryGetElement(Target, Index, Element) then
       Continue;
 
     const CallbackArgs = CallbackArguments(Element, Index, Target);
-    const CallbackResult = Executor(Callback, CallbackArgs);
+    const CallbackResult = Context.Executor(Callback, CallbackArgs);
     const HasOutcome = (CallbackResult.ToBoolean = Outcome);
     if HasOutcome then
       Exit(True);
@@ -491,25 +470,21 @@ begin
   Result := False;
 end;
 
-class function TJSArrayIteration.Some(const Target: IJSObject; const Args: TArray<TJSValue>;
-                                      const Executor: TJSCallbackExecutor): TJSValue;
+class function TJSArrayIteration.Some(const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TJSValue;
 begin
-  const HasMatch = HasElementWithOutcome(METHOD_SOME, Target, Args, Executor, True);
+  const HasMatch = HasElementWithOutcome(METHOD_SOME, Target, Args, Context, True);
 
   Result := TJSValue.CreateBoolean(HasMatch);
 end;
 
-class function TJSArrayIteration.Every(const Target: IJSObject; const Args: TArray<TJSValue>;
-                                       const Executor: TJSCallbackExecutor): TJSValue;
+class function TJSArrayIteration.Every(const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TJSValue;
 begin
-  const HasMismatch = HasElementWithOutcome(METHOD_EVERY, Target, Args, Executor, False);
+  const HasMismatch = HasElementWithOutcome(METHOD_EVERY, Target, Args, Context, False);
 
   Result := TJSValue.CreateBoolean(not HasMismatch);
 end;
 
-class function TJSArrayIteration.FindMatch(const MethodName: string; const Target: IJSObject;
-                                           const Args: TArray<TJSValue>;
-                                           const Executor: TJSCallbackExecutor): TFindMatch;
+class function TJSArrayIteration.FindMatch(const MethodName: string; const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TFindMatch;
 begin
   Result.IsFound := False;
   Result.Index := -1;
@@ -520,12 +495,14 @@ begin
 
   for var Position: Int64 := 0 to Count - 1 do
   begin
+    Context.CountStep();
+
     var Element: TJSValue;
     if not TJSArrayLike.TryGetElement(Target, Position, Element) then
       Element := TJSValue.CreateUndefined;
 
     const CallbackArgs = CallbackArguments(Element, Position, Target);
-    const CallbackResult = Executor(Callback, CallbackArgs);
+    const CallbackResult = Context.Executor(Callback, CallbackArgs);
     if CallbackResult.ToBoolean then
     begin
       Result.IsFound := True;
@@ -536,10 +513,9 @@ begin
   end;
 end;
 
-class function TJSArrayIteration.Find(const Target: IJSObject; const Args: TArray<TJSValue>;
-                                      const Executor: TJSCallbackExecutor): TJSValue;
+class function TJSArrayIteration.Find(const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TJSValue;
 begin
-  const Match = FindMatch(METHOD_FIND, Target, Args, Executor);
+  const Match = FindMatch(METHOD_FIND, Target, Args, Context);
 
   if Match.IsFound then
     Result := Match.Element
@@ -547,28 +523,24 @@ begin
     Result := TJSValue.CreateUndefined;
 end;
 
-class function TJSArrayIteration.FindIndex(const Target: IJSObject; const Args: TArray<TJSValue>;
-                                           const Executor: TJSCallbackExecutor): TJSValue;
+class function TJSArrayIteration.FindIndex(const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TJSValue;
 begin
-  const Match = FindMatch(METHOD_FIND_INDEX, Target, Args, Executor);
+  const Match = FindMatch(METHOD_FIND_INDEX, Target, Args, Context);
 
   Result := TJSValue.CreateNumber(Match.Index);
 end;
 
-class function TJSArrayIteration.Reduce(const Target: IJSObject; const Args: TArray<TJSValue>;
-                                        const Executor: TJSCallbackExecutor): TJSValue;
+class function TJSArrayIteration.Reduce(const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TJSValue;
 begin
-  Result := ReduceInDirection(Target, Args, Executor, METHOD_REDUCE, 1);
+  Result := ReduceInDirection(Target, Args, Context, METHOD_REDUCE, 1);
 end;
 
-class function TJSArrayIteration.ReduceRight(const Target: IJSObject; const Args: TArray<TJSValue>;
-                                             const Executor: TJSCallbackExecutor): TJSValue;
+class function TJSArrayIteration.ReduceRight(const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TJSValue;
 begin
-  Result := ReduceInDirection(Target, Args, Executor, METHOD_REDUCE_RIGHT, -1);
+  Result := ReduceInDirection(Target, Args, Context, METHOD_REDUCE_RIGHT, -1);
 end;
 
-class function TJSArrayIteration.FindReduceStart(const Target: IJSObject; const Args: TArray<TJSValue>;
-                                                 const Count: Int64; const Step: Integer): TReduceStart;
+class function TJSArrayIteration.FindReduceStart(const Target: IJSObject; const Args: TArray<TJSValue>; const Count: Int64; const Step: Integer; const Context: TJSArrayIterationContext): TReduceStart;
 begin
   Result.Accumulator := TJSValue.CreateUndefined;
   Result.NextIndex := 0;
@@ -587,6 +559,8 @@ begin
   var FoundFirst := False;
   while (not FoundFirst) and (Result.NextIndex >= 0) and (Result.NextIndex < Count) do
   begin
+    Context.CountStep();
+
     FoundFirst := TJSArrayLike.TryGetElement(Target, Result.NextIndex, Result.Accumulator);
     Inc(Result.NextIndex, Step);
   end;
@@ -596,12 +570,12 @@ begin
 end;
 
 class function TJSArrayIteration.ReduceInDirection(const Target: IJSObject; const Args: TArray<TJSValue>;
-                                                   const Executor: TJSCallbackExecutor;
+                                                   const Context: TJSArrayIterationContext;
                                                    const MethodName: string; const Step: Integer): TJSValue;
 begin
   const Count = TJSArrayLike.ToLength(Target);
   const Callback = RequireCallback(MethodName, Args);
-  const Start = FindReduceStart(Target, Args, Count, Step);
+  const Start = FindReduceStart(Target, Args, Count, Step, Context);
 
   var Accumulator := Start.Accumulator;
   var Index := Start.NextIndex;
@@ -609,12 +583,14 @@ begin
   const TargetValue = TJSValue.CreateObject(Target);
   while (Index >= 0) and (Index < Count) do
   begin
+    Context.CountStep();
+
     var Element: TJSValue;
     if TJSArrayLike.TryGetElement(Target, Index, Element) then
     begin
       const IndexValue = TJSValue.CreateNumber(Index);
       const CallbackArgs: TArray<TJSValue> = [Accumulator, Element, IndexValue, TargetValue];
-      Accumulator := Executor(Callback, CallbackArgs);
+      Accumulator := Context.Executor(Callback, CallbackArgs);
     end;
 
     Inc(Index, Step);
@@ -623,7 +599,7 @@ begin
   Result := Accumulator;
 end;
 
-class function TJSArrayIteration.IndexOf(const Target: IJSObject; const Args: TArray<TJSValue>): TJSValue;
+class function TJSArrayIteration.IndexOf(const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TJSValue;
 begin
   const NotFound = TJSValue.CreateNumber(-1);
   const Count = TJSArrayLike.ToLength(Target);
@@ -645,6 +621,8 @@ begin
 
   for var Index: Int64 := StartIndex to Count - 1 do
   begin
+    Context.CountStep();
+
     var Element: TJSValue;
     const IsMatch = TJSArrayLike.TryGetElement(Target, Index, Element) and Element.StrictEquals(SearchElement);
     if IsMatch then
@@ -673,7 +651,7 @@ begin
     Result := Count + RequestedStart;
 end;
 
-class function TJSArrayIteration.LastIndexOf(const Target: IJSObject; const Args: TArray<TJSValue>): TJSValue;
+class function TJSArrayIteration.LastIndexOf(const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayIterationContext): TJSValue;
 begin
   Result := TJSValue.CreateNumber(-1);
 
@@ -685,6 +663,8 @@ begin
   const SearchElement = TJSArrayLike.Argument(Args, 0);
   for var Index := LastIndexStart(Args, Count) downto 0 do
   begin
+    Context.CountStep();
+
     var Element: TJSValue;
     const IsMatch = TJSArrayLike.TryGetElement(Target, Index, Element) and Element.StrictEquals(SearchElement);
     if IsMatch then

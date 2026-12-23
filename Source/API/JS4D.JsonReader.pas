@@ -208,7 +208,7 @@ begin
   repeat
     SkipWhiteSpace;
     const Element = ReadValue;
-    Target.Push(Element);
+    Target.AppendParsed(Element);
     SkipWhiteSpace;
   until not TryConsume(JSON_COMMA);
 

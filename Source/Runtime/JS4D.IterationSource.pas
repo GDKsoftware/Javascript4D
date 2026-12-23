@@ -18,7 +18,7 @@ type
     ['{3C8E5B21-7A94-4D16-A0F3-92B6E1D4C875}']
     function HasNext: Boolean;
     function Next: TJSValue;
-    function Remaining: TArray<TJSValue>;
+    function Remaining(const Limits: TJSLimits): TArray<TJSValue>;
     procedure Close;
     procedure CloseAfterThrow;
     procedure CloseForException(const Error: Exception);
@@ -47,7 +47,7 @@ type
 
     function HasNext: Boolean;
     function Next: TJSValue;
-    function Remaining: TArray<TJSValue>;
+    function Remaining(const Limits: TJSLimits): TArray<TJSValue>;
     procedure Close;
     procedure CloseAfterThrow;
     procedure CloseForException(const Error: Exception);
@@ -155,12 +155,13 @@ begin
   Inc(FPosition);
 end;
 
-function TJSIterationSource.Remaining: TArray<TJSValue>;
+function TJSIterationSource.Remaining(const Limits: TJSLimits): TArray<TJSValue>;
 begin
   const Values = TList<TJSValue>.Create;
   try
     while HasNext do
     begin
+      Limits.EnsureArrayLength(Int64(Values.Count) + 1);
       Values.Add(Next);
     end;
 

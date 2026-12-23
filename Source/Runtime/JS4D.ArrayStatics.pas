@@ -29,6 +29,7 @@ type
     Construct: TJSConstructCallback;
     CallMapper: TJSMapCallback;
     OpenSequence: TJSSequenceOpener;
+    CountStep: TJSStepCounter;
   end;
 
   TJSArrayStatics = class
@@ -128,7 +129,6 @@ begin
                    (TargetArray.Length = Index);
   if IsAppend then
   begin
-    Context.Limits.EnsureArrayLength(Index + 1);
     TargetArray.Push(Value);
     Exit;
   end;
@@ -136,7 +136,7 @@ begin
   const Definition = TJSPropertyDefinition.ForDataProperty(Value);
   const ElementName = TJSArrayLike.IndexName(Index);
 
-  TJSPropertyDescriptors.Define(Target, ElementName, Definition, Context.Limits);
+  TJSPropertyDescriptors.Define(Target, ElementName, Definition);
 end;
 
 class function TJSArrayStatics.ArrayOf(const ThisObj: IJSObject; const Args: TArray<TJSValue>;
@@ -209,6 +209,7 @@ begin
   var Item: TJSValue;
   while Reader(Item) do
   begin
+    Context.CountStep();
     CopyItem(Target, Item, Index, Mapper, ThisArg, Closer, Context);
     Inc(Index);
   end;
@@ -248,6 +249,8 @@ begin
 
   for var Index: Int64 := 0 to Count - 1 do
   begin
+    Context.CountStep();
+
     const ElementName = TJSArrayLike.IndexName(Index);
     const Item = Source.GetProperty(ElementName);
     const Mapped = MapItem(Mapper, Item, Index, ThisArg, Context);

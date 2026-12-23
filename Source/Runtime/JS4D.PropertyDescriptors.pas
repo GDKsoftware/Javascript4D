@@ -10,7 +10,6 @@ uses
   System.Generics.Collections,
   JS4D.PropertyKey,
   JS4D.Types,
-  JS4D.ArrayObject,
   JS4D.Errors;
 
 type
@@ -32,7 +31,6 @@ type
       DESCRIPTOR_NOT_AN_OBJECT = 'Property description must be an object';
       ACCESSOR_NOT_CALLABLE = 'Getter and setter must be functions or undefined';
       MIXED_DESCRIPTOR = 'Invalid property descriptor. Cannot both specify accessors and a value or writable attribute';
-      LENGTH_NAME = 'length';
 
     class function ReadAccessor(const Source: IJSObject; const Name: string; out Accessor: TJSValue): Boolean; static;
     class function TryReadFlag(const Source: IJSObject; const Name: string; out Flag: Boolean): Boolean; static;
@@ -41,12 +39,9 @@ type
     class function ToDefinition(const Value: TJSValue): TJSPropertyDefinition; static;
     class function ToDescriptorObject(const Descriptor: TJSPropertyDescriptor;
                                       const ObjectPrototype: IJSObject): IJSObject; static;
-    class function WithCheckedLength(const Target: IJSObject; const Name: TJSPropertyKey;
-                                     const Definition: TJSPropertyDefinition;
-                                     const Limits: TJSLimits): TJSPropertyDefinition; static;
     class procedure Define(const Target: IJSObject; const Name: TJSPropertyKey;
-                           const Definition: TJSPropertyDefinition; const Limits: TJSLimits); static;
-    class procedure DefineAll(const Target: IJSObject; const Properties: TJSValue; const Limits: TJSLimits); static;
+                           const Definition: TJSPropertyDefinition); static;
+    class procedure DefineAll(const Target: IJSObject; const Properties: TJSValue); static;
     class function CanPut(const Target: IJSObject; const Name: TJSPropertyKey): Boolean; static;
   end;
 
@@ -132,47 +127,15 @@ begin
   Result.SetProperty(ATTRIBUTE_CONFIGURABLE, ConfigurableValue);
 end;
 
-class function TJSPropertyDescriptors.WithCheckedLength(const Target: IJSObject; const Name: TJSPropertyKey;
-                                                        const Definition: TJSPropertyDefinition;
-                                                        const Limits: TJSLimits): TJSPropertyDefinition;
-begin
-  Result := Definition;
-
-  const IsArray = Supports(Target, IJSArray);
-
-  var ElementIndex: Integer;
-  const DefinesArrayElement = IsArray and TJSArray.TryParseIndex(Name, ElementIndex);
-  if DefinesArrayElement then
-  begin
-    const RequiredLength = Int64(ElementIndex) + 1;
-
-    Limits.EnsureArrayLength(RequiredLength);
-  end;
-
-  const IsLengthName = (Name = LENGTH_NAME);
-  const SetsArrayLength = (Definition.HasValue and IsLengthName and IsArray);
-  if not SetsArrayLength then
-    Exit;
-
-  const RequestedLength = TJSArray.CoerceLength(Definition.Value);
-  Result.Value := TJSValue.CreateNumber(RequestedLength);
-
-  Limits.EnsureArrayLength(RequestedLength);
-end;
-
 class procedure TJSPropertyDescriptors.Define(const Target: IJSObject; const Name: TJSPropertyKey;
-                                              const Definition: TJSPropertyDefinition;
-                                              const Limits: TJSLimits);
+                                              const Definition: TJSPropertyDefinition);
 begin
-  const CheckedDefinition = WithCheckedLength(Target, Name, Definition, Limits);
-
-  const IsDefined = Target.DefineOwnProperty(Name, CheckedDefinition);
+  const IsDefined = Target.DefineOwnProperty(Name, Definition);
   if not IsDefined then
     raise TJSErrorFactory.CannotRedefineProperty(Name.Text);
 end;
 
-class procedure TJSPropertyDescriptors.DefineAll(const Target: IJSObject; const Properties: TJSValue;
-                                                 const Limits: TJSLimits);
+class procedure TJSPropertyDescriptors.DefineAll(const Target: IJSObject; const Properties: TJSValue);
 begin
   if Properties.IsNullOrUndefined then
     raise TJSErrorFactory.NotCoercibleToObject;
@@ -199,7 +162,7 @@ begin
 
     for var Entry in Pending do
     begin
-      Define(Target, Entry.Name, Entry.Definition, Limits);
+      Define(Target, Entry.Name, Entry.Definition);
     end;
   finally
     Pending.Free;

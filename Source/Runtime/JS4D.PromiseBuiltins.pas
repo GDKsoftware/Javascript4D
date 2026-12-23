@@ -54,6 +54,7 @@ type
     function CreateThrower(const Reason: TJSValue): IJSFunction;
     function CreateThenFinally(const OnFinally: IJSFunction; const ConstructorValue: TJSValue): IJSFunction;
     function CreateCatchFinally(const OnFinally: IJSFunction; const ConstructorValue: TJSValue): IJSFunction;
+    procedure HoldFinallyValues(const Handler: IJSFunction; const OnFinally: IJSFunction; const ConstructorValue: TJSValue);
     function ResolveMethod(const This: IJSObject; const Args: TArray<TJSValue>): TJSValue;
     function RejectMethod(const This: IJSObject; const Args: TArray<TJSValue>): TJSValue;
     function WithResolversMethod(const This: IJSObject; const Args: TArray<TJSValue>): TJSValue;
@@ -196,6 +197,12 @@ begin
     begin
       Result := Value;
     end);
+
+  FInterpreter.HoldClosureValues(Result,
+    procedure(const Visit: TJSValueVisitor)
+    begin
+      Visit(Value);
+    end);
 end;
 
 function TJSPromiseBuiltins.CreateThrower(const Reason: TJSValue): IJSFunction;
@@ -204,6 +211,12 @@ begin
     function(const This: IJSObject; const Args: TArray<TJSValue>): TJSValue
     begin
       raise TJSThrowSignal.Create(Reason);
+    end);
+
+  FInterpreter.HoldClosureValues(Result,
+    procedure(const Visit: TJSValueVisitor)
+    begin
+      Visit(Reason);
     end);
 end;
 
@@ -222,6 +235,8 @@ begin
 
       Result := FSupport.Invoke(Promise, THEN_PROPERTY, ThenArgs);
     end);
+
+  HoldFinallyValues(Result, OnFinally, ConstructorValue);
 end;
 
 function TJSPromiseBuiltins.CreateCatchFinally(const OnFinally: IJSFunction;
@@ -238,6 +253,20 @@ begin
       const ThenArgs: TArray<TJSValue> = [ThrowerValue];
 
       Result := FSupport.Invoke(Promise, THEN_PROPERTY, ThenArgs);
+    end);
+
+  HoldFinallyValues(Result, OnFinally, ConstructorValue);
+end;
+
+procedure TJSPromiseBuiltins.HoldFinallyValues(const Handler: IJSFunction; const OnFinally: IJSFunction;
+                                               const ConstructorValue: TJSValue);
+begin
+  FInterpreter.HoldClosureValues(Handler,
+    procedure(const Visit: TJSValueVisitor)
+    begin
+      const OnFinallyValue = TJSValue.CreateObject(OnFinally);
+      Visit(OnFinallyValue);
+      Visit(ConstructorValue);
     end);
 end;
 
