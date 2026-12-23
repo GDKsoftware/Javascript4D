@@ -122,6 +122,7 @@ type
     procedure AssertLengthWithinArrayLimit(const Script: string);
     procedure AssertTypedArrayKeysExceedArrayLimit(const Script: string);
     procedure ShareHostArray;
+    procedure AssertRefusedWithoutChange(const SetupScript: string; const RefusedScript: string);
 
   public
     [Test]
@@ -147,6 +148,18 @@ type
 
     [Test]
     procedure Push_SeveralOntoArrayWithHoleUpToLimit_AppendsEveryElement;
+
+    [Test]
+    procedure Unshift_SeveralOntoArrayWithHolePastLimit_LeavesTheArrayUnchanged;
+
+    [Test]
+    procedure Unshift_SeveralOntoArrayWithHoleUpToLimit_PrependsEveryElement;
+
+    [Test]
+    procedure Splice_InsertingSeveralIntoArrayWithHolePastLimit_LeavesTheArrayUnchanged;
+
+    [Test]
+    procedure Splice_InsertingSeveralIntoArrayWithHoleUpToLimit_InsertsEveryElement;
 
     [Test]
     procedure Unshift_OntoArrayWithHoleAtLimit_RaisesAllocationLimit;
@@ -311,6 +324,8 @@ const
   MapArrayLikeFormat = 'Array.prototype.map.call({ length: %d }, function (element) { return element; })';
   HoleAtLimitScript = 'var items = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; delete items[0]; ';
   HoleBelowLimitScript = 'var items = [1, 2, 3, 4, 5, 6, 7, 8, 9]; delete items[0]; ';
+  TrailingHoleBelowLimitScript = 'var items = [1, 2, 3, 4, 5, 6, 7, 8, 9]; delete items[8]; ';
+  TrailingHoleWithRoomScript = 'var items = [1, 2, 3, 4, 5, 6, 7, 8]; delete items[7]; ';
   LengthAndElementsScript = 'items.length + '':'' + items.join()';
   CountingIteratorFormat = 'function* count() { for (var i = 0; i < %d; i++) { yield i; } } ';
   KeyedObjectFormat = 'var source = {}; for (var i = 0; i < %d; i++) { source[''key'' + i] = i; } ';
@@ -613,16 +628,41 @@ begin
   AssertLengthWithinArrayLimit(HoleBelowLimitScript + 'items.push(10); items.length');
 end;
 
-procedure TArrayResultLimitTests.Push_SeveralOntoArrayWithHolePastLimit_LeavesTheArrayUnchanged;
+procedure TArrayResultLimitTests.AssertRefusedWithoutChange(const SetupScript: string; const RefusedScript: string);
 begin
   FEngine.MaxArrayLength := SmallArrayLength;
-  FEngine.Execute(HoleBelowLimitScript);
+  FEngine.Execute(SetupScript);
   const Before = EvaluateText(LengthAndElementsScript);
 
-  AssertExceedsArrayLimit('items.push(10, 11);');
+  AssertExceedsArrayLimit(RefusedScript);
 
   const After = EvaluateText(LengthAndElementsScript);
-  Assert.AreEqual(Before, After);
+  Assert.AreEqual(Before, After, RefusedScript);
+end;
+
+procedure TArrayResultLimitTests.Push_SeveralOntoArrayWithHolePastLimit_LeavesTheArrayUnchanged;
+begin
+  AssertRefusedWithoutChange(HoleBelowLimitScript, 'items.push(10, 11);');
+end;
+
+procedure TArrayResultLimitTests.Unshift_SeveralOntoArrayWithHolePastLimit_LeavesTheArrayUnchanged;
+begin
+  AssertRefusedWithoutChange(TrailingHoleBelowLimitScript, 'items.unshift(0, 0);');
+end;
+
+procedure TArrayResultLimitTests.Unshift_SeveralOntoArrayWithHoleUpToLimit_PrependsEveryElement;
+begin
+  AssertLengthWithinArrayLimit(TrailingHoleWithRoomScript + 'items.unshift(0, 0); items.length');
+end;
+
+procedure TArrayResultLimitTests.Splice_InsertingSeveralIntoArrayWithHolePastLimit_LeavesTheArrayUnchanged;
+begin
+  AssertRefusedWithoutChange(TrailingHoleBelowLimitScript, 'items.splice(0, 0, 0, 0);');
+end;
+
+procedure TArrayResultLimitTests.Splice_InsertingSeveralIntoArrayWithHoleUpToLimit_InsertsEveryElement;
+begin
+  AssertLengthWithinArrayLimit(TrailingHoleWithRoomScript + 'items.splice(0, 0, 0, 0); items.length');
 end;
 
 procedure TArrayResultLimitTests.Push_SeveralOntoArrayWithHoleUpToLimit_AppendsEveryElement;

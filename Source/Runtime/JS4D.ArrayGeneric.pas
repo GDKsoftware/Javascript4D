@@ -72,6 +72,8 @@ type
                                 const Context: TJSArrayGenericContext;
                                 const FormatElement: TElementFormatter): string; static;
     class function ReadSpreadableFlag(const Item: TJSValue): TJSValue; static;
+    class procedure EnsureGrowthWithinLimit(const Target: IJSObject; const NewLength: Int64;
+                                            const Context: TJSArrayGenericContext); static;
     class function Push(const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayGenericContext): TJSValue; static;
     class function Pop(const Target: IJSObject): TJSValue; static;
     class function Shift(const Target: IJSObject; const Context: TJSArrayGenericContext): TJSValue; static;
@@ -259,14 +261,20 @@ begin
   end;
 end;
 
+class procedure TJSArrayGeneric.EnsureGrowthWithinLimit(const Target: IJSObject; const NewLength: Int64;
+                                                        const Context: TJSArrayGenericContext);
+begin
+  const GrowsArray = Supports(Target, IJSArray);
+  if GrowsArray then
+    Context.Limits.EnsureArrayLength(NewLength);
+end;
+
 class function TJSArrayGeneric.Push(const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayGenericContext): TJSValue;
 begin
   var Count := TJSArrayLike.ToLength(Target);
   TJSArrayLike.RequireSafeLength(Count + Length(Args));
 
-  const GrowsArray = Supports(Target, IJSArray);
-  if GrowsArray then
-    Context.Limits.EnsureArrayLength(Count + Length(Args));
+  EnsureGrowthWithinLimit(Target, Count + Length(Args), Context);
 
   for var Item in Args do
   begin
@@ -331,6 +339,7 @@ begin
   if HasItems then
   begin
     TJSArrayLike.RequireSafeLength(Count + ItemCount);
+    EnsureGrowthWithinLimit(Target, Count + ItemCount, Context);
 
     for var Index: Int64 := Count downto 1 do
     begin
@@ -360,6 +369,7 @@ begin
 
   TJSArrayLike.RequireSafeLength(Count - DeleteCount + ItemCount);
   TJSArrayLike.RequireArrayLength(DeleteCount);
+  EnsureGrowthWithinLimit(Target, Count - DeleteCount + ItemCount, Context);
 
   const Removed = CopyRange(Target, Start, DeleteCount, Context);
 

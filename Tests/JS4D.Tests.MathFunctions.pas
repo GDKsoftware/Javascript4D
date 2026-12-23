@@ -71,10 +71,85 @@ type
     [TestCase('SinhNegativeOverflow', 'Math.sinh(-711)#-Infinity', '#')]
     [TestCase('SinhPositiveOverflow', 'Math.sinh(711)#Infinity', '#')]
     [TestCase('SinhNegative', 'Math.sinh(-1)#-1.1752011936438014', '#')]
+    [TestCase('SinhPositive', 'Math.sinh(1)#1.1752011936438014', '#')]
+    [TestCase('SinhAtLargestExponent', 'Math.sinh(709.782712893384)#8.988465674311366e+307', '#')]
+    [TestCase('SinhBelowOverflowIsFinite', 'isFinite(Math.sinh(710)) && Math.sinh(710) > 1e308#true', '#')]
+    [TestCase('SinhNegativeBelowOverflowIsFinite', 'isFinite(Math.sinh(-710)) && Math.sinh(-710) < -1e308#true', '#')]
+    [TestCase('Expm1Large', 'Math.expm1(700)#1.0142320547350045e+304', '#')]
+    [TestCase('Expm1AtLargestExponent', 'Math.expm1(709.782712893384)#1.7976931348622732e+308', '#')]
+    [TestCase('Log1pOfHugeValue', 'Math.log1p(1e308)#709.1962086421661', '#')]
     [TestCase('TanhNegative', 'Math.tanh(-1)#-0.7615941559557649', '#')]
     [TestCase('TanhNegativeSaturated', 'Math.tanh(-100)#-1', '#')]
     [TestCase('AsinhNegative', 'Math.asinh(-1)#-0.881373587019543', '#')]
     [TestCase('CbrtNegative', 'Math.cbrt(-8)#-2', '#')]
+    [TestCase('SinhOfHalf', 'Math.sinh(0.5)#0.5210953054937474', '#')]
+    [TestCase('SinhOfTen', 'Math.sinh(10)#11013.232874703393', '#')]
+    [TestCase('SinhOfNegativeZero', '1 / Math.sinh(-0)#-Infinity', '#')]
+    [TestCase('CoshOfHalf', 'Math.cosh(0.5)#1.1276259652063807', '#')]
+    [TestCase('CoshOfTwo', 'Math.cosh(2)#3.7621956910836314', '#')]
+    [TestCase('CoshOfNegativeTwo', 'Math.cosh(-2)#3.7621956910836314', '#')]
+    [TestCase('CoshOfNegativeInfinity', 'Math.cosh(-Infinity)#Infinity', '#')]
+    [TestCase('TanhOfHalf', 'Math.tanh(0.5)#0.46211715726000974', '#')]
+    [TestCase('TanhOfTwo', 'Math.tanh(2)#0.9640275800758169', '#')]
+    [TestCase('TanhOfNegativeZero', '1 / Math.tanh(-0)#-Infinity', '#')]
+    [TestCase('Expm1OfSmallValue', 'Math.expm1(1e-10)#1.00000000005e-10', '#')]
+    [TestCase('Expm1OfMinusOne', 'Math.expm1(-1)#-0.6321205588285577', '#')]
+    [TestCase('Expm1OfTen', 'Math.expm1(10)#22025.465794806718', '#')]
+    [TestCase('Expm1OfNegativeInfinity', 'Math.expm1(-Infinity)#-1', '#')]
+    [TestCase('Expm1OfNegativeZero', '1 / Math.expm1(-0)#-Infinity', '#')]
+    [TestCase('Log1pOfSmallValue', 'Math.log1p(1e-10)#9.999999999500001e-11', '#')]
+    [TestCase('Log1pOfOne', 'Math.log1p(1)#0.6931471805599453', '#')]
+    [TestCase('Log1pOfMinusHalf', 'Math.log1p(-0.5)#-0.6931471805599453', '#')]
+    [TestCase('Log1pOfMinusOne', 'Math.log1p(-1)#-Infinity', '#')]
+    [TestCase('Log1pBelowMinusOne', 'Math.log1p(-2)#NaN', '#')]
+    [TestCase('Log1pOfNegativeZero', '1 / Math.log1p(-0)#-Infinity', '#')]
+    [TestCase('AsinhOfTen', 'Math.asinh(10)#2.99822295029797', '#')]
+    [TestCase('AsinhOfHundred', 'Math.asinh(100)#5.298342365610589', '#')]
+    [TestCase('AsinhOfNegativeZero', '1 / Math.asinh(-0)#-Infinity', '#')]
+    [TestCase('AcoshOfOne', 'Math.acosh(1)#0', '#')]
+    [TestCase('AcoshOfOneAndAHalf', 'Math.acosh(1.5)#0.9624236501192069', '#')]
+    [TestCase('AcoshOfTen', 'Math.acosh(10)#2.993222846126381', '#')]
+    [TestCase('AcoshBelowOne', 'Math.acosh(0.5)#NaN', '#')]
+    [TestCase('AtanhOfTenth', 'Math.atanh(0.1)#0.10033534773107558', '#')]
+    [TestCase('AtanhJustBelowOne', 'Math.atanh(0.9999999999999999)#18.714973875118524', '#')]
+    [TestCase('AtanhJustAboveMinusOne', 'Math.atanh(-0.9999999999999999)#-18.714973875118524', '#')]
+    [TestCase('AtanhOfOne', 'Math.atanh(1)#Infinity', '#')]
+    [TestCase('AtanhOfMinusOne', 'Math.atanh(-1)#-Infinity', '#')]
+    [TestCase('AtanhAboveOne', 'Math.atanh(2)#NaN', '#')]
+    [TestCase('AtanhOfNegativeZero', '1 / Math.atanh(-0)#-Infinity', '#')]
+    [TestCase('CbrtOfCube', 'Math.cbrt(27)#3', '#')]
+    [TestCase('CbrtOfThousand', 'Math.cbrt(1000)#10', '#')]
+    [TestCase('CbrtOfTwo', 'Math.cbrt(2)#1.2599210498948732', '#')]
+    [TestCase('CbrtOfTenth', 'Math.cbrt(0.1)#0.4641588833612779', '#')]
+    [TestCase('CbrtOfNegativeZero', '1 / Math.cbrt(-0)#-Infinity', '#')]
+    [TestCase('Log2OfTen', 'Math.log2(10)#3.321928094887362', '#')]
+    [TestCase('Log2OfHalf', 'Math.log2(0.5)#-1', '#')]
+    [TestCase('Log2OfOneAndAHalf', 'Math.log2(1.5)#0.5849625007211562', '#')]
+    [TestCase('Log10OfTwo', 'Math.log10(2)#0.3010299956639812', '#')]
+    [TestCase('Log10OfTenth', 'Math.log10(0.1)#-1', '#')]
+    [TestCase('Log10OfLargePowerOfTen', 'Math.log10(1e22)#22', '#')]
+    [TestCase('ExpOfOneIsE', 'Math.exp(1) === Math.E#true', '#')]
+    [TestCase('ExpOfMinusOne', 'Math.exp(-1)#0.36787944117144233', '#')]
+    [TestCase('ExpOfTen', 'Math.exp(10)#22026.465794806718', '#')]
+    [TestCase('ExpOfHundred', 'Math.exp(100)#2.6881171418161356e+43', '#')]
+    [TestCase('ExpOverflow', 'Math.exp(710)#Infinity', '#')]
+    [TestCase('ExpUnderflow', 'Math.exp(-746)#0', '#')]
+    [TestCase('ExpOfNegativeInfinity', 'Math.exp(-Infinity)#0', '#')]
+    [TestCase('LogOfTen', 'Math.log(10)#2.302585092994046', '#')]
+    [TestCase('LogOfTenth', 'Math.log(0.1)#-2.3025850929940455', '#')]
+    [TestCase('LogOfTwo', 'Math.log(2) === Math.LN2#true', '#')]
+    [TestCase('LogOfInfinity', 'Math.log(Infinity)#Infinity', '#')]
+    [TestCase('SqrtOfTwo', 'Math.sqrt(2) === Math.SQRT2#true', '#')]
+    [TestCase('SqrtJustBelowOne', 'Math.sqrt(0.9999999999999999)#0.9999999999999999', '#')]
+    [TestCase('SqrtOfNegative', 'Math.sqrt(-1)#NaN', '#')]
+    [TestCase('SqrtOfNegativeZero', '1 / Math.sqrt(-0)#-Infinity', '#')]
+    [TestCase('HypotOfThreeAndFour', 'Math.hypot(3, 4)#5', '#')]
+    [TestCase('HypotOfThreeValues', 'Math.hypot(1, 2, 2)#3', '#')]
+    [TestCase('HypotOfOneValue', 'Math.hypot(-7)#7', '#')]
+    [TestCase('HypotOfEqualValues', 'Math.hypot(1, 1) === Math.SQRT2#true', '#')]
+    [TestCase('HypotOfHugeValues', 'Math.hypot(3 * 1.0715086071862673e+301, 4 * 1.0715086071862673e+301) === 5 * 1.0715086071862673e+301#true', '#')]
+    [TestCase('HypotOfSubnormalValues', 'Math.hypot(3 * 8e-323, 4 * 8e-323) === 5 * 8e-323#true', '#')]
+    [TestCase('HypotOverflow', 'Math.hypot(1.5e308, 1.5e308)#Infinity', '#')]
     [TestCase('FroundNegativeOverflow', 'Math.fround(-3.5e38)#-Infinity', '#')]
     [TestCase('FroundPositiveOverflow', 'Math.fround(3.5e38)#Infinity', '#')]
     [TestCase('Log2OfPowerOfTwo', 'Math.log2(8)#3', '#')]
@@ -110,6 +185,10 @@ type
     [TestCase('FromCodePointSupplementary', 'String.fromCodePoint(0x1F600).length#2', '#')]
     [TestCase('ArrayLengthOfInfinity', '(function () { try { new Array(Infinity); return "no error"; } catch (e) { return e instanceof RangeError; } })()#true', '#')]
     procedure Function_Expression_ReturnsExpectedText(const Expression, Expected: string);
+    {$IFDEF CPUX86}
+    [Test]
+    procedure Sinh_OnWin32_LeavesFloatingPointControlWordUnchanged;
+    {$ENDIF}
   end;
 
 implementation
@@ -120,5 +199,18 @@ begin
 
   Assert.AreEqual(Expected, Actual);
 end;
+
+{$IFDEF CPUX86}
+procedure TMathFunctionsTests.Sinh_OnWin32_LeavesFloatingPointControlWordUnchanged;
+begin
+  const ControlWordBefore = Get8087CW;
+
+  const Actual = TextOf('Math.sinh(1)');
+
+  const ControlWordAfter = Get8087CW;
+  Assert.AreEqual('1.1752011936438014', Actual);
+  Assert.AreEqual(ControlWordBefore, ControlWordAfter);
+end;
+{$ENDIF}
 
 end.
