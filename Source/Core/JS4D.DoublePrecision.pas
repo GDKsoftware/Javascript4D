@@ -15,6 +15,7 @@ interface
 
 type
   TJSDoubleKernel = function(const Value: Double): Double;
+  TJSDoublePairKernel = function(const Left, Right: Double): Double;
   TJSDoubleSeriesKernel = function(const Values: TArray<Double>; const Largest: Double): Double;
 
   TJSDoublePrecision = class
@@ -26,6 +27,7 @@ type
 
   public
     class function Evaluate(const Kernel: TJSDoubleKernel; const Value: Double): Double; overload; static;
+    class function Evaluate(const Kernel: TJSDoublePairKernel; const Left, Right: Double): Double; overload; static;
     class function Evaluate(const Kernel: TJSDoubleSeriesKernel; const Values: TArray<Double>;
                             const Largest: Double): Double; overload; static;
   end;
@@ -67,6 +69,20 @@ begin
   end;
   {$ELSE}
   Result := Kernel(Value);
+  {$ENDIF}
+end;
+
+class function TJSDoublePrecision.Evaluate(const Kernel: TJSDoublePairKernel; const Left, Right: Double): Double;
+begin
+  {$IFDEF CPUX86}
+  const Saved = Narrow;
+  try
+    Result := Kernel(Left, Right);
+  finally
+    Restore(Saved);
+  end;
+  {$ELSE}
+  Result := Kernel(Left, Right);
   {$ENDIF}
 end;
 

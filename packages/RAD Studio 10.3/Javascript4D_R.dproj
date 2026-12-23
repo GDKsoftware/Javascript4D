@@ -125,6 +125,7 @@
         <DCCReference Include="..\..\Source\Core\JS4D.AsciiDigits.pas"/>
         <DCCReference Include="..\..\Source\Core\JS4D.Binary64.pas"/>
         <DCCReference Include="..\..\Source\Core\JS4D.DoublePrecision.pas"/>
+        <DCCReference Include="..\..\Source\Core\JS4D.DoubleWords.pas"/>
         <DCCReference Include="..\..\Source\Core\JS4D.BuiltInLocaleData.pas"/>
         <DCCReference Include="..\..\Source\Core\JS4D.JsWhiteSpace.pas"/>
         <DCCReference Include="..\..\Source\Core\JS4D.NumberText.pas"/>
@@ -158,6 +159,9 @@
         <DCCReference Include="..\..\Source\Runtime\JS4D.LexicalStates.pas"/>
         <DCCReference Include="..\..\Source\Runtime\JS4D.MathFunctions.pas"/>
         <DCCReference Include="..\..\Source\Runtime\JS4D.StrictMath.pas"/>
+        <DCCReference Include="..\..\Source\Runtime\JS4D.StrictPower.pas"/>
+        <DCCReference Include="..\..\Source\Runtime\JS4D.StrictTrigonometry.pas"/>
+        <DCCReference Include="..\..\Source\Runtime\JS4D.PiOverTwoReduction.pas"/>
         <DCCReference Include="..\..\Source\Runtime\JS4D.NumericBuiltins.pas"/>
         <DCCReference Include="..\..\Source\Runtime\JS4D.ObjectKeys.pas"/>
         <DCCReference Include="..\..\Source\Runtime\JS4D.ObjectScope.pas"/>

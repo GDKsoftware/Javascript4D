@@ -12,7 +12,6 @@ type
   private
     const
       TWO_POW52 = 4503599627370496.0;
-      TWO_POW53 = 9007199254740992.0;
       LARGEST_SINGLE_BOUNDARY = 3.4028235677973366e+38;
       SMALLEST_NORMAL_SINGLE = 1.1754943508222875e-38;
       SMALLEST_SINGLE_STEP = 1.401298464324817e-45;
@@ -20,13 +19,9 @@ type
       LOW_32_BITS_MASK = $FFFFFFFF;
 
     class function IsWholeOrSpecial(const Value: Double): Boolean; static;
-    class function IsOddInteger(const Value: Double): Boolean; static;
     class function IsNaNOrZero(const Value: Double): Boolean; static;
     class function IsNaNInfiniteOrZero(const Value: Double): Boolean; static;
     class function WithSignOf(const Magnitude, SignSource: Double): Double; static;
-    class function ZeroPower(const Base, Exponent: Double): Double; static;
-    class function InfinitePower(const Base, Exponent: Double): Double; static;
-    class function InfiniteBasePower(const Base, Exponent: Double): Double; static;
     class function RoundToNormalSingle(const Value: Double): Double; static;
     class function RoundToSubnormalSingle(const Value: Double): Double; static;
 
@@ -78,6 +73,8 @@ implementation
 uses
   JS4D.Types,
   JS4D.StrictMath,
+  JS4D.StrictPower,
+  JS4D.StrictTrigonometry,
   System.SysUtils,
   System.Math;
 
@@ -106,18 +103,6 @@ end;
 class function TJSMathFunctions.IsWholeOrSpecial(const Value: Double): Boolean;
 begin
   Result := (IsNaN(Value) or IsInfinite(Value) or (Value = 0) or (Abs(Value) >= TWO_POW52));
-end;
-
-class function TJSMathFunctions.IsOddInteger(const Value: Double): Boolean;
-begin
-  const IsSafeInteger = ((Abs(Value) < TWO_POW53) and (Frac(Value) = 0));
-  if not IsSafeInteger then
-    Exit(False);
-
-  const Magnitude = Abs(Value);
-  const WholeMagnitude = System.Trunc(Magnitude);
-
-  Result := Odd(WholeMagnitude);
 end;
 
 class function TJSMathFunctions.IsNaNOrZero(const Value: Double): Boolean;
@@ -202,13 +187,7 @@ end;
 
 class function TJSMathFunctions.JsSin(const Value: Double): Double;
 begin
-  if IsNaNOrZero(Value) then
-    Exit(Value);
-
-  if IsInfinite(Value) then
-    Exit(NaN);
-
-  Result := System.Sin(Value);
+  Result := TJSStrictTrigonometry.Sin(Value);
 end;
 
 class function TJSMathFunctions.AbsoluteValue(const Value: Double): Double;
@@ -218,35 +197,27 @@ end;
 
 class function TJSMathFunctions.Cosine(const Value: Double): Double;
 begin
-  Result := System.Cos(Value);
+  Result := TJSStrictTrigonometry.Cos(Value);
 end;
 
 class function TJSMathFunctions.ArcSine(const Value: Double): Double;
 begin
-  const IsOutsideDomain = ((Value < -1) or (Value > 1));
-  if IsOutsideDomain then
-    Exit(NaN);
-
-  Result := System.Math.ArcSin(Value);
+  Result := TJSStrictTrigonometry.Asin(Value);
 end;
 
 class function TJSMathFunctions.ArcCosine(const Value: Double): Double;
 begin
-  const IsOutsideDomain = ((Value < -1) or (Value > 1));
-  if IsOutsideDomain then
-    Exit(NaN);
-
-  Result := System.Math.ArcCos(Value);
+  Result := TJSStrictTrigonometry.Acos(Value);
 end;
 
 class function TJSMathFunctions.ArcTangent(const Value: Double): Double;
 begin
-  Result := System.ArcTan(Value);
+  Result := TJSStrictTrigonometry.Atan(Value);
 end;
 
 class function TJSMathFunctions.ArcTangent2(const Y, X: Double): Double;
 begin
-  Result := System.Math.ArcTan2(Y, X);
+  Result := TJSStrictTrigonometry.Atan2(Y, X);
 end;
 
 class function TJSMathFunctions.Exponential(const Value: Double): Double;
@@ -261,22 +232,12 @@ end;
 
 class function TJSMathFunctions.SquareRoot(const Value: Double): Double;
 begin
-  const IsNegative = (Value < 0);
-  if IsNegative then
-    Exit(NaN);
-
   Result := TJSStrictMath.Sqrt(Value);
 end;
 
 class function TJSMathFunctions.JsTan(const Value: Double): Double;
 begin
-  if IsNaNOrZero(Value) then
-    Exit(Value);
-
-  if IsInfinite(Value) then
-    Exit(NaN);
-
-  Result := System.Math.Tan(Value);
+  Result := TJSStrictTrigonometry.Tan(Value);
 end;
 
 class function TJSMathFunctions.Larger(const Left, Right: Double): Double;
@@ -315,92 +276,9 @@ begin
     Result := Left;
 end;
 
-class function TJSMathFunctions.ZeroPower(const Base, Exponent: Double): Double;
-begin
-  const IsNegativeOddPower = (Base.Sign and IsOddInteger(Exponent));
-
-  const IsPositiveExponent = (Exponent > 0);
-  if IsPositiveExponent then
-  begin
-    if IsNegativeOddPower then
-      Exit(NegativeZero);
-
-    Exit(0);
-  end;
-
-  if IsNegativeOddPower then
-    Exit(NegInfinity);
-
-  Result := Infinity;
-end;
-
-class function TJSMathFunctions.InfinitePower(const Base, Exponent: Double): Double;
-begin
-  const MagnitudeOfBase = Abs(Base);
-  const IsUnitBase = (MagnitudeOfBase = 1);
-  if IsUnitBase then
-    Exit(NaN);
-
-  const IsBaseAboveOne = (MagnitudeOfBase > 1);
-  const IsExponentPositive = (Exponent > 0);
-  const GrowsWithExponent = (IsBaseAboveOne = IsExponentPositive);
-  if GrowsWithExponent then
-    Result := Infinity
-  else
-    Result := 0;
-end;
-
-class function TJSMathFunctions.InfiniteBasePower(const Base, Exponent: Double): Double;
-begin
-  const IsNegativeOddPower = (Base.Sign and IsOddInteger(Exponent));
-
-  const IsPositiveExponent = (Exponent > 0);
-  if IsPositiveExponent then
-  begin
-    if IsNegativeOddPower then
-      Exit(NegInfinity);
-
-    Exit(Infinity);
-  end;
-
-  if IsNegativeOddPower then
-    Exit(NegativeZero);
-
-  Result := 0;
-end;
-
 class function TJSMathFunctions.Power(const Base, Exponent: Double): Double;
 begin
-  if IsNaN(Exponent) then
-    Exit(NaN);
-
-  const IsZeroExponent = (Exponent = 0);
-  if IsZeroExponent then
-    Exit(1);
-
-  if IsNaN(Base) then
-    Exit(NaN);
-
-  if IsInfinite(Exponent) then
-  begin
-    Result := InfinitePower(Base, Exponent);
-    Exit;
-  end;
-
-  const IsZeroBase = (Base = 0);
-  if IsZeroBase then
-  begin
-    Result := ZeroPower(Base, Exponent);
-    Exit;
-  end;
-
-  if IsInfinite(Base) then
-  begin
-    Result := InfiniteBasePower(Base, Exponent);
-    Exit;
-  end;
-
-  Result := System.Math.Power(Base, Exponent);
+  Result := TJSStrictPower.Power(Base, Exponent);
 end;
 
 class function TJSMathFunctions.Cbrt(const Value: Double): Double;

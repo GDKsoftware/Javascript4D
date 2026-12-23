@@ -31,14 +31,13 @@ unit JS4D.StrictMath;
 interface
 
 uses
-  JS4D.Binary64;
+  JS4D.Binary64,
+  JS4D.DoubleWords;
 
 type
   TJSStrictMath = class
   private
     const
-      WORD_BITS = 32;
-      LOW_WORD_MASK = $FFFFFFFF;
       SIGN_MASK = $7FFFFFFF;
       MANTISSA_HIGH_MASK = $000FFFFF;
       EXPONENT_SHIFT = 20;
@@ -59,9 +58,6 @@ type
       TWO_POW_MINUS54_HIGH = $3C900000;
       TWO_POW_MINUS55_HIGH = $3C800000;
       SCALED_EXPONENT_SHIFT = 54;
-      LARGEST_EXPONENT = 1024;
-      SMALLEST_DIRECT_EXPONENT = -1021;
-      DEEP_SCALE = 1000;
 
       QUARTER: Double = 0.25;
       HALF: Double = 0.5;
@@ -76,8 +72,6 @@ type
       INV_LN2: TJSDoubleBits = (Bits: $3FF71547652B82FE);
       ROUNDING_SHIFT: TJSDoubleBits = (Bits: $4338000000000000);
       TWO_POW54: TJSDoubleBits = (Bits: $4350000000000000);
-      TWO_POW1023: TJSDoubleBits = (Bits: $7FE0000000000000);
-      TWO_POW_MINUS1000: TJSDoubleBits = (Bits: $0170000000000000);
       EXP_OVERFLOW: TJSDoubleBits = (Bits: $40862E42FEFA39EF);
       EXP_UNDERFLOW: TJSDoubleBits = (Bits: $C0874910D52D3051);
       ONE_THIRD: TJSDoubleBits = (Bits: $3FD5555555555555);
@@ -159,21 +153,13 @@ type
         Remainder: Double;
       end;
 
-    class function HighWord(const Value: Double): Integer; static; inline;
-    class function LowWord(const Value: Double): Cardinal; static; inline;
-    class function FromWords(const High: Integer; const Low: Cardinal): Double; static; inline;
-    class function WithHighWord(const Value: Double; const High: Integer): Double; static; inline;
     class function Magnitude(const Value: Double): Double; static; inline;
-    class function IsNotANumber(const Value: Double): Boolean; static; inline;
     class function WithSignOf(const Size, SignSource: Double): Double; static; inline;
-    class function PowerOfTwo(const Exponent: Integer): Double; static; inline;
-    class function ScaleByPowerOfTwo(const Value: Double; const Exponent: Integer): Double; static;
     class function NearestLn2Multiple(const Value: Double): Integer; static;
     class function ReduceByLn2(const Value: Double): TLn2Reduction; static;
     class function LogPolynomial(const Ratio: Double): Double; static;
     class function ReduceForLog(const Value: Double): TReducedLog; static;
     class function HalfExpOfLarge(const Size: Double): Double; static;
-    class function RootOf(const Value: Double): Double; static;
     class function BinaryExponent(const Value: Double): Integer; static;
     class function CreateTwoStepScale(const Exponent: Integer): TTwoStepScale; static;
     class function ExactSquare(const Value: Double): TExactProduct; static;
@@ -219,103 +205,20 @@ uses
   JS4D.DoublePrecision,
   System.Math;
 
-{$IFDEF LINUX}
-function CorrectlyRoundedSqrt(const Value: Double): Double; cdecl; external 'libm.so' name 'sqrt';
-{$ENDIF}
-
 { TJSStrictMath }
-
-class function TJSStrictMath.HighWord(const Value: Double): Integer;
-begin
-  var Parts: TJSDoubleBits;
-  Parts.Value := Value;
-
-  Result := Integer(Parts.Bits shr WORD_BITS);
-end;
-
-class function TJSStrictMath.LowWord(const Value: Double): Cardinal;
-begin
-  var Parts: TJSDoubleBits;
-  Parts.Value := Value;
-
-  Result := Cardinal(Parts.Bits and LOW_WORD_MASK);
-end;
-
-class function TJSStrictMath.FromWords(const High: Integer; const Low: Cardinal): Double;
-begin
-  var Parts: TJSDoubleBits;
-  Parts.Bits := (UInt64(Cardinal(High)) shl WORD_BITS) or Low;
-
-  Result := Parts.Value;
-end;
-
-class function TJSStrictMath.WithHighWord(const Value: Double; const High: Integer): Double;
-begin
-  const Low = LowWord(Value);
-
-  Result := FromWords(High, Low);
-end;
 
 class function TJSStrictMath.Magnitude(const Value: Double): Double;
 begin
   Result := Abs(Value);
 end;
 
-class function TJSStrictMath.IsNotANumber(const Value: Double): Boolean;
-begin
-  const High = HighWord(Value) and SIGN_MASK;
-  const HasFullExponent = (High >= INFINITY_HIGH);
-  const HasMantissa = ((High > INFINITY_HIGH) or (LowWord(Value) <> 0));
-
-  Result := (HasFullExponent and HasMantissa);
-end;
-
 class function TJSStrictMath.WithSignOf(const Size, SignSource: Double): Double;
 begin
-  const IsNegative = (HighWord(SignSource) < 0);
+  const IsNegative = (TJSDoubleWords.HighWord(SignSource) < 0);
   if IsNegative then
     Result := -Size
   else
     Result := Size;
-end;
-
-class function TJSStrictMath.PowerOfTwo(const Exponent: Integer): Double;
-begin
-  const High = (EXPONENT_BIAS_HIGH + Exponent) shl EXPONENT_SHIFT;
-
-  Result := FromWords(High, 0);
-end;
-
-class function TJSStrictMath.RootOf(const Value: Double): Double;
-begin
-  {$IFDEF LINUX}
-  Result := CorrectlyRoundedSqrt(Value);
-  {$ELSE}
-  Result := System.Sqrt(Value);
-  {$ENDIF}
-end;
-
-class function TJSStrictMath.ScaleByPowerOfTwo(const Value: Double; const Exponent: Integer): Double;
-begin
-  const IsLargest = (Exponent = LARGEST_EXPONENT);
-  if IsLargest then
-  begin
-    const Doubled: Double = Value * TWO;
-
-    Result := Doubled * TWO_POW1023.Value;
-    Exit;
-  end;
-
-  const IsDirect = (Exponent >= SMALLEST_DIRECT_EXPONENT);
-  if IsDirect then
-  begin
-    Result := Value * PowerOfTwo(Exponent);
-    Exit;
-  end;
-
-  const Raised: Double = Value * PowerOfTwo(Exponent + DEEP_SCALE);
-
-  Result := Raised * TWO_POW_MINUS1000.Value;
 end;
 
 // Adding one and a half times 2^52 leaves no room for a fraction, so the sum holds the nearest whole number in
@@ -324,7 +227,7 @@ class function TJSStrictMath.NearestLn2Multiple(const Value: Double): Integer;
 begin
   const Scaled: Double = INV_LN2.Value * Value;
   const Shifted: Double = Scaled + ROUNDING_SHIFT.Value;
-  const RoundedWord = LowWord(Shifted);
+  const RoundedWord = TJSDoubleWords.LowWord(Shifted);
 
   Result := Integer(RoundedWord);
 end;
@@ -332,7 +235,7 @@ end;
 // Writes Value as Multiple * ln 2 + (Upper - Lower) with the remainder at most half of ln 2.
 class function TJSStrictMath.ReduceByLn2(const Value: Double): TLn2Reduction;
 begin
-  const High = HighWord(Value);
+  const High = TJSDoubleWords.HighWord(Value);
   const IsNegative = (High < 0);
   const Size = High and SIGN_MASK;
 
@@ -372,13 +275,13 @@ end;
 
 class function TJSStrictMath.ExpKernel(const Value: Double): Double;
 begin
-  const High = HighWord(Value);
+  const High = TJSDoubleWords.HighWord(Value);
   const Size = High and SIGN_MASK;
 
   const IsBeyondRange = (Size >= OVERFLOW_HIGH);
   if IsBeyondRange then
   begin
-    if IsNotANumber(Value) then
+    if TJSDoubleWords.IsNotANumber(Value) then
       Exit(Value);
 
     const Overflows = (Value > EXP_OVERFLOW.Value);
@@ -422,7 +325,7 @@ begin
 
   const Fraction: Double = ONE - ((Lower - (Reduced * Correction) / (TWO - Correction)) - Upper);
 
-  Result := ScaleByPowerOfTwo(Fraction, Exponent);
+  Result := TJSDoubleWords.ScaleByPowerOfTwo(Fraction, Exponent);
 end;
 
 class function TJSStrictMath.LogPolynomial(const Ratio: Double): Double;
@@ -439,13 +342,13 @@ end;
 class function TJSStrictMath.LogKernel(const Value: Double): Double;
 begin
   var Scaled: Double := Value;
-  var High := HighWord(Scaled);
+  var High := TJSDoubleWords.HighWord(Scaled);
   var Exponent := 0;
 
   const IsBelowNormal = (High < SMALLEST_NORMAL_HIGH);
   if IsBelowNormal then
   begin
-    const IsZero = (((High and SIGN_MASK) or Integer(LowWord(Scaled))) = 0);
+    const IsZero = (((High and SIGN_MASK) or Integer(TJSDoubleWords.LowWord(Scaled))) = 0);
     if IsZero then
       Exit(NegInfinity);
 
@@ -455,7 +358,7 @@ begin
 
     Exponent := -SCALED_EXPONENT_SHIFT;
     Scaled := Scaled * TWO_POW54.Value;
-    High := HighWord(Scaled);
+    High := TJSDoubleWords.HighWord(Scaled);
   end;
 
   const IsInfiniteOrNaN = (High >= INFINITY_HIGH);
@@ -465,7 +368,7 @@ begin
   Exponent := Exponent + (High shr EXPONENT_SHIFT) - EXPONENT_BIAS_HIGH;
   const Mantissa = High and MANTISSA_HIGH_MASK;
   const Carry = (Mantissa + LOG_SPLIT_OFFSET) and SMALLEST_NORMAL_HIGH;
-  Scaled := WithHighWord(Scaled, Mantissa or (Carry xor ONE_HIGH));
+  Scaled := TJSDoubleWords.WithHighWord(Scaled, Mantissa or (Carry xor ONE_HIGH));
   Exponent := Exponent + (Carry shr EXPONENT_SHIFT);
 
   const Fraction: Double = Scaled - ONE;
@@ -543,7 +446,7 @@ begin
   if IsFarFromOne then
   begin
     const Whole: Double = ONE - (Correction - Reduced);
-    const ScaledWhole: Double = ScaleByPowerOfTwo(Whole, Exponent);
+    const ScaledWhole: Double = TJSDoubleWords.ScaleByPowerOfTwo(Whole, Exponent);
 
     Result := ScaledWhole - ONE;
     Exit;
@@ -552,30 +455,30 @@ begin
   const IsSmallExponent = (Exponent < EXPM1_SMALL_EXPONENT);
   if IsSmallExponent then
   begin
-    const Complement: Double = FromWords(ONE_HIGH - ($200000 shr Exponent), 0);
+    const Complement: Double = TJSDoubleWords.FromWords(ONE_HIGH - ($200000 shr Exponent), 0);
     const Sum: Double = Complement - (Correction - Reduced);
 
-    Result := ScaleByPowerOfTwo(Sum, Exponent);
+    Result := TJSDoubleWords.ScaleByPowerOfTwo(Sum, Exponent);
     Exit;
   end;
 
-  const Inverse: Double = PowerOfTwo(-Exponent);
+  const Inverse: Double = TJSDoubleWords.PowerOfTwo(-Exponent);
   const Partial: Double = Reduced - (Correction + Inverse);
   const Shifted: Double = Partial + ONE;
 
-  Result := ScaleByPowerOfTwo(Shifted, Exponent);
+  Result := TJSDoubleWords.ScaleByPowerOfTwo(Shifted, Exponent);
 end;
 
 class function TJSStrictMath.Expm1Kernel(const Value: Double): Double;
 begin
-  const High = HighWord(Value);
+  const High = TJSDoubleWords.HighWord(Value);
   const IsNegative = (High < 0);
   const Size = High and SIGN_MASK;
 
   const IsSaturating = (Size >= EXPM1_SATURATION_HIGH);
   if IsSaturating then
   begin
-    if IsNotANumber(Value) then
+    if TJSDoubleWords.IsNotANumber(Value) then
       Exit(Value);
 
     const Overflows = (Value > EXP_OVERFLOW.Value);
@@ -617,7 +520,7 @@ end;
 
 class function TJSStrictMath.Log1pKernel(const Value: Double): Double;
 begin
-  const High = HighWord(Value);
+  const High = TJSDoubleWords.HighWord(Value);
   const Size = High and SIGN_MASK;
 
   var Fraction: Double := 0;
@@ -670,7 +573,7 @@ begin
     if IsSumInexact then
     begin
       Shifted := ONE + Value;
-      Exponent := (HighWord(Shifted) shr EXPONENT_SHIFT) - EXPONENT_BIAS_HIGH;
+      Exponent := (TJSDoubleWords.HighWord(Shifted) shr EXPONENT_SHIFT) - EXPONENT_BIAS_HIGH;
       const IsAtLeastTwo = (Exponent > 0);
       if IsAtLeastTwo then
         Correction := ONE - (Shifted - Value)
@@ -682,19 +585,19 @@ begin
     else
     begin
       Shifted := Value;
-      Exponent := (HighWord(Shifted) shr EXPONENT_SHIFT) - EXPONENT_BIAS_HIGH;
+      Exponent := (TJSDoubleWords.HighWord(Shifted) shr EXPONENT_SHIFT) - EXPONENT_BIAS_HIGH;
     end;
 
-    Mantissa := HighWord(Shifted) and MANTISSA_HIGH_MASK;
+    Mantissa := TJSDoubleWords.HighWord(Shifted) and MANTISSA_HIGH_MASK;
     const IsBelowSqrt2Mantissa = (Mantissa < LOG1P_SQRT2_MANTISSA);
     if IsBelowSqrt2Mantissa then
     begin
-      Shifted := WithHighWord(Shifted, Mantissa or ONE_HIGH);
+      Shifted := TJSDoubleWords.WithHighWord(Shifted, Mantissa or ONE_HIGH);
     end
     else
     begin
       Exponent := Exponent + 1;
-      Shifted := WithHighWord(Shifted, Mantissa or HALF_HIGH);
+      Shifted := TJSDoubleWords.WithHighWord(Shifted, Mantissa or HALF_HIGH);
       Mantissa := (SMALLEST_NORMAL_HIGH - Mantissa) shr 2;
     end;
 
@@ -743,7 +646,7 @@ end;
 class function TJSStrictMath.ReduceForLog(const Value: Double): TReducedLog;
 begin
   var Scaled: Double := Value;
-  var High := HighWord(Scaled);
+  var High := TJSDoubleWords.HighWord(Scaled);
   var Exponent := 0;
 
   const IsBelowNormal = (High < SMALLEST_NORMAL_HIGH);
@@ -751,15 +654,15 @@ begin
   begin
     Exponent := -SCALED_EXPONENT_SHIFT;
     Scaled := Scaled * TWO_POW54.Value;
-    High := HighWord(Scaled);
+    High := TJSDoubleWords.HighWord(Scaled);
   end;
 
-  Result.IsOne := ((High = ONE_HIGH) and (LowWord(Scaled) = 0) and (Exponent = 0));
+  Result.IsOne := ((High = ONE_HIGH) and (TJSDoubleWords.LowWord(Scaled) = 0) and (Exponent = 0));
 
   Exponent := Exponent + (High shr EXPONENT_SHIFT) - EXPONENT_BIAS_HIGH;
   const Mantissa = High and MANTISSA_HIGH_MASK;
   const Carry = (Mantissa + LOG_SPLIT_OFFSET) and SMALLEST_NORMAL_HIGH;
-  Scaled := WithHighWord(Scaled, Mantissa or (Carry xor ONE_HIGH));
+  Scaled := TJSDoubleWords.WithHighWord(Scaled, Mantissa or (Carry xor ONE_HIGH));
   Exponent := Exponent + (Carry shr EXPONENT_SHIFT);
 
   const Fraction: Double = Scaled - ONE;
@@ -775,8 +678,8 @@ end;
 
 class function TJSStrictMath.Log2Kernel(const Value: Double): Double;
 begin
-  const High = HighWord(Value);
-  const IsZero = (((High and SIGN_MASK) or Integer(LowWord(Value))) = 0);
+  const High = TJSDoubleWords.HighWord(Value);
+  const IsZero = (((High and SIGN_MASK) or Integer(TJSDoubleWords.LowWord(Value))) = 0);
   if IsZero then
     Exit(NegInfinity);
 
@@ -792,8 +695,8 @@ begin
   if Reduced.IsOne then
     Exit(0);
 
-  const UpperHigh = HighWord(Reduced.Fraction - Reduced.HalfSquare);
-  const Upper: Double = FromWords(UpperHigh, 0);
+  const UpperHigh = TJSDoubleWords.HighWord(Reduced.Fraction - Reduced.HalfSquare);
+  const Upper: Double = TJSDoubleWords.FromWords(UpperHigh, 0);
   const Lower: Double = (Reduced.Fraction - Upper) - Reduced.HalfSquare + Reduced.Remainder;
   const UpperProduct: Double = Upper * INV_LN2_HI.Value;
   const LowerProduct: Double = (Lower + Upper) * INV_LN2_LO.Value + Lower * INV_LN2_HI.Value;
@@ -806,8 +709,8 @@ end;
 
 class function TJSStrictMath.Log10Kernel(const Value: Double): Double;
 begin
-  const High = HighWord(Value);
-  const IsZero = (((High and SIGN_MASK) or Integer(LowWord(Value))) = 0);
+  const High = TJSDoubleWords.HighWord(Value);
+  const IsZero = (((High and SIGN_MASK) or Integer(TJSDoubleWords.LowWord(Value))) = 0);
   if IsZero then
     Exit(NegInfinity);
 
@@ -823,8 +726,8 @@ begin
   if Reduced.IsOne then
     Exit(0);
 
-  const UpperHigh = HighWord(Reduced.Fraction - Reduced.HalfSquare);
-  const Upper: Double = FromWords(UpperHigh, 0);
+  const UpperHigh = TJSDoubleWords.HighWord(Reduced.Fraction - Reduced.HalfSquare);
+  const Upper: Double = TJSDoubleWords.FromWords(UpperHigh, 0);
   const Lower: Double = (Reduced.Fraction - Upper) - Reduced.HalfSquare + Reduced.Remainder;
   const UpperProduct: Double = Upper * INV_LN10_HI.Value;
   const ExponentPart: Double = Reduced.Exponent * LOG10_OF_2_HI.Value;
@@ -839,7 +742,7 @@ end;
 
 class function TJSStrictMath.HalfExpOfLarge(const Size: Double): Double;
 begin
-  const High = HighWord(Size);
+  const High = TJSDoubleWords.HighWord(Size);
   const IsExpFinite = (High < OVERFLOW_HIGH);
   if IsExpFinite then
   begin
@@ -848,7 +751,7 @@ begin
   end;
 
   const IsAtLastWord = (High = OVERFLOW_OF_HALF_HIGH);
-  const IsLowWordInRange = (LowWord(Size) <= OVERFLOW_OF_HALF_LOW);
+  const IsLowWordInRange = (TJSDoubleWords.LowWord(Size) <= OVERFLOW_OF_HALF_LOW);
   const IsBelowOverflow = ((High < OVERFLOW_OF_HALF_HIGH) or (IsAtLastWord and IsLowWordInRange));
   if IsBelowOverflow then
   begin
@@ -864,7 +767,7 @@ end;
 
 class function TJSStrictMath.SinhKernel(const Value: Double): Double;
 begin
-  const Size = HighWord(Value) and SIGN_MASK;
+  const Size = TJSDoubleWords.HighWord(Value) and SIGN_MASK;
   const IsInfiniteOrNaN = (Size >= INFINITY_HIGH);
   if IsInfiniteOrNaN then
     Exit(Value);
@@ -897,8 +800,8 @@ end;
 
 class function TJSStrictMath.CoshKernel(const Value: Double): Double;
 begin
-  const Size = HighWord(Value) and SIGN_MASK;
-  if IsNotANumber(Value) then
+  const Size = TJSDoubleWords.HighWord(Value) and SIGN_MASK;
+  if TJSDoubleWords.IsNotANumber(Value) then
     Exit(Value);
 
   const IsInfinity = (Size >= INFINITY_HIGH);
@@ -934,8 +837,8 @@ end;
 
 class function TJSStrictMath.TanhKernel(const Value: Double): Double;
 begin
-  const Size = HighWord(Value) and SIGN_MASK;
-  if IsNotANumber(Value) then
+  const Size = TJSDoubleWords.HighWord(Value) and SIGN_MASK;
+  if TJSDoubleWords.IsNotANumber(Value) then
     Exit(Value);
 
   const IsSaturated = (Size >= TWENTY_TWO_HIGH);
@@ -968,7 +871,7 @@ end;
 
 class function TJSStrictMath.AsinhKernel(const Value: Double): Double;
 begin
-  const Size = HighWord(Value) and SIGN_MASK;
+  const Size = TJSDoubleWords.HighWord(Value) and SIGN_MASK;
   const IsInfiniteOrNaN = (Size >= INFINITY_HIGH);
   const IsTiny = (Size < TWO_POW_MINUS28_HIGH);
   if IsInfiniteOrNaN or IsTiny then
@@ -985,13 +888,13 @@ begin
   end
   else if IsAboveTwo then
   begin
-    const Root: Double = RootOf(Positive * Positive + ONE);
+    const Root: Double = TJSDoubleWords.RootOf(Positive * Positive + ONE);
     Area := LogKernel(TWO * Positive + ONE / (Root + Positive));
   end
   else
   begin
     const Square: Double = Positive * Positive;
-    const Root: Double = RootOf(ONE + Square);
+    const Root: Double = TJSDoubleWords.RootOf(ONE + Square);
     Area := Log1pKernel(Positive + Square / (ONE + Root));
   end;
 
@@ -1000,10 +903,10 @@ end;
 
 class function TJSStrictMath.AcoshKernel(const Value: Double): Double;
 begin
-  if IsNotANumber(Value) then
+  if TJSDoubleWords.IsNotANumber(Value) then
     Exit(Value);
 
-  const High = HighWord(Value);
+  const High = TJSDoubleWords.HighWord(Value);
   const IsBelowOne = (High < ONE_HIGH);
   if IsBelowOne then
     Exit(NaN);
@@ -1019,31 +922,31 @@ begin
     Exit;
   end;
 
-  const IsOne = ((High = ONE_HIGH) and (LowWord(Value) = 0));
+  const IsOne = ((High = ONE_HIGH) and (TJSDoubleWords.LowWord(Value) = 0));
   if IsOne then
     Exit(0);
 
   const IsAboveTwo = (High > TWO_HIGH);
   if IsAboveTwo then
   begin
-    const Root: Double = RootOf(Value * Value - ONE);
+    const Root: Double = TJSDoubleWords.RootOf(Value * Value - ONE);
 
     Result := LogKernel(TWO * Value - ONE / (Value + Root));
     Exit;
   end;
 
   const Excess: Double = Value - ONE;
-  const Root: Double = RootOf(TWO * Excess + Excess * Excess);
+  const Root: Double = TJSDoubleWords.RootOf(TWO * Excess + Excess * Excess);
 
   Result := Log1pKernel(Excess + Root);
 end;
 
 class function TJSStrictMath.AtanhKernel(const Value: Double): Double;
 begin
-  if IsNotANumber(Value) then
+  if TJSDoubleWords.IsNotANumber(Value) then
     Exit(Value);
 
-  const Size = HighWord(Value) and SIGN_MASK;
+  const Size = TJSDoubleWords.HighWord(Value) and SIGN_MASK;
   const Positive: Double = Magnitude(Value);
 
   const IsOutsideDomain = (Positive > 1);
@@ -1078,9 +981,9 @@ end;
 
 class function TJSStrictMath.CbrtKernel(const Value: Double): Double;
 begin
-  const Size = HighWord(Value) and SIGN_MASK;
+  const Size = TJSDoubleWords.HighWord(Value) and SIGN_MASK;
   const IsInfiniteOrNaN = (Size >= INFINITY_HIGH);
-  const IsZero = ((Size or Integer(LowWord(Value))) = 0);
+  const IsZero = ((Size or Integer(TJSDoubleWords.LowWord(Value))) = 0);
   if IsInfiniteOrNaN or IsZero then
     Exit(Value);
 
@@ -1091,19 +994,19 @@ begin
   if IsSubnormal then
   begin
     const Raised: Double = TWO_POW54.Value * Positive;
-    const RaisedThird = HighWord(Raised) div 3;
-    Estimate := FromWords(RaisedThird + CBRT_SUBNORMAL_OFFSET, 0);
+    const RaisedThird = TJSDoubleWords.HighWord(Raised) div 3;
+    Estimate := TJSDoubleWords.FromWords(RaisedThird + CBRT_SUBNORMAL_OFFSET, 0);
   end
   else
   begin
-    Estimate := FromWords((Size div 3) + CBRT_NORMAL_OFFSET, 0);
+    Estimate := TJSDoubleWords.FromWords((Size div 3) + CBRT_NORMAL_OFFSET, 0);
   end;
 
   const Ratio: Double = Estimate * Estimate / Positive;
   const Blend: Double = CBRT_C.Value + Ratio * Estimate;
   Estimate := Estimate * (CBRT_G.Value + CBRT_F.Value / (Blend + CBRT_E.Value + CBRT_D.Value / Blend));
-  const RaisedHigh = HighWord(Estimate) + 1;
-  Estimate := FromWords(RaisedHigh, 0);
+  const RaisedHigh = TJSDoubleWords.HighWord(Estimate) + 1;
+  Estimate := TJSDoubleWords.FromWords(RaisedHigh, 0);
 
   const Square: Double = Estimate * Estimate;
   const Quotient: Double = Positive / Square;
@@ -1114,19 +1017,33 @@ begin
   Result := WithSignOf(Root, Value);
 end;
 
+// The sign is read from the bits: where floating-point exceptions are enabled, comparing a NaN or taking the
+// root of a negative value raises instead of giving NaN.
 class function TJSStrictMath.SqrtKernel(const Value: Double): Double;
 begin
-  Result := RootOf(Value);
+  if TJSDoubleWords.IsNotANumber(Value) then
+    Exit(NaN);
+
+  const High = TJSDoubleWords.HighWord(Value);
+  const IsZero = (((High and SIGN_MASK) = 0) and (TJSDoubleWords.LowWord(Value) = 0));
+  if IsZero then
+    Exit(Value);
+
+  const IsNegative = (High < 0);
+  if IsNegative then
+    Exit(NaN);
+
+  Result := TJSDoubleWords.RootOf(Value);
 end;
 
 class function TJSStrictMath.BinaryExponent(const Value: Double): Integer;
 begin
-  const High = HighWord(Value) and SIGN_MASK;
+  const High = TJSDoubleWords.HighWord(Value) and SIGN_MASK;
   const IsSubnormal = (High < SMALLEST_NORMAL_HIGH);
   if IsSubnormal then
   begin
     const Raised: Double = Value * TWO_POW54.Value;
-    const RaisedHigh = HighWord(Raised) and SIGN_MASK;
+    const RaisedHigh = TJSDoubleWords.HighWord(Raised) and SIGN_MASK;
 
     Result := (RaisedHigh shr EXPONENT_SHIFT) - EXPONENT_BIAS_HIGH - SCALED_EXPONENT_SHIFT;
     Exit;
@@ -1140,8 +1057,8 @@ begin
   const FirstStep = Exponent div 2;
   const SecondStep = Exponent - FirstStep;
 
-  Result.First := PowerOfTwo(FirstStep);
-  Result.Second := PowerOfTwo(SecondStep);
+  Result.First := TJSDoubleWords.PowerOfTwo(FirstStep);
+  Result.Second := TJSDoubleWords.PowerOfTwo(SecondStep);
 end;
 
 class function TJSStrictMath.ExactSquare(const Value: Double): TExactProduct;
@@ -1184,7 +1101,7 @@ begin
 
   const Whole: Double = Sum + Tail;
   const WholeTail: Double = (Sum - Whole) + Tail;
-  const Root: Double = RootOf(Whole);
+  const Root: Double = TJSDoubleWords.RootOf(Whole);
   const RootSquare = ExactSquare(Root);
   const Residual: Double = ((Whole - RootSquare.Rounded) - RootSquare.Remainder) + WholeTail;
   const Corrected: Double = Root + Residual / (Root + Root);
