@@ -99,6 +99,7 @@ type
 
     function HoldsNestedObjects: Boolean;
     procedure DetachNestedObjects(const Pending: TList<IJSObject>);
+    procedure EnumerateObjects(const Visit: TJSReferenceVisitor);
 
     property Count: Integer read GetCount;
   end;
@@ -371,6 +372,21 @@ begin
   end;
 
   Clear;
+end;
+
+procedure TJSOrderedStore.EnumerateObjects(const Visit: TJSReferenceVisitor);
+begin
+  for var Entry in FEntries do
+  begin
+    if not Entry.IsLive then
+      Continue;
+
+    if Entry.Key.IsObject then
+      Visit(Entry.Key.ToObject);
+
+    if Entry.Value.IsObject then
+      Visit(Entry.Value.ToObject);
+  end;
 end;
 
 procedure TJSOrderedStore.CompactIfSparse;

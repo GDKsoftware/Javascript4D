@@ -62,6 +62,7 @@ uses
   JS4D.Tests.Builtins in 'JS4D.Tests.Builtins.pas',
   JS4D.Tests.Cancellation in 'JS4D.Tests.Cancellation.pas',
   JS4D.Tests.Limits in 'JS4D.Tests.Limits.pas',
+  JS4D.Tests.ArrayLoopLimits in 'JS4D.Tests.ArrayLoopLimits.pas',
   JS4D.Tests.Prototypes in 'JS4D.Tests.Prototypes.pas',
   JS4D.Tests.BuiltinPrototypes in 'JS4D.Tests.BuiltinPrototypes.pas',
   JS4D.Tests.Arguments in 'JS4D.Tests.Arguments.pas',
@@ -166,7 +167,8 @@ uses
   JS4D.Tests.ProtoAccessor in 'JS4D.Tests.ProtoAccessor.pas',
   JS4D.Tests.ProxyLimits in 'JS4D.Tests.ProxyLimits.pas',
   JS4D.Tests.HotPathSemantics in 'JS4D.Tests.HotPathSemantics.pas',
-  JS4D.Tests.EngineLifetime in 'JS4D.Tests.EngineLifetime.pas';
+  JS4D.Tests.EngineLifetime in 'JS4D.Tests.EngineLifetime.pas',
+  JS4D.Tests.GarbageCollection in 'JS4D.Tests.GarbageCollection.pas';
 
 begin
   ReportMemoryLeaksOnShutdown := True;

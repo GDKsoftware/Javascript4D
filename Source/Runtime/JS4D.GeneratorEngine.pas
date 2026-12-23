@@ -120,6 +120,7 @@ implementation
 
 const
   GENERATOR_RUNNING = 'Generator is already running';
+  GENERATOR_BODY_RELEASED = 'The generator function was released by garbage collection and can no longer run';
   UNSUPPORTED_GENERATOR_STATE = 'Unsupported generator state: %d';
   UNSUPPORTED_BODY_OUTCOME = 'Unsupported body outcome: %d';
   ASYNC_UNAVAILABLE = 'Async functions need the Promise built-ins';
@@ -339,6 +340,7 @@ begin
   Result.Scope := FInterpreter.CurrentScope;
   Result.VarScope := FInterpreter.VarScope;
   Result.Context := FInterpreter.Context;
+  Result.Program_ := FInterpreter.CurrentProgram;
   Result.Generator := FInterpreter.Generator;
 end;
 
@@ -351,12 +353,17 @@ begin
   FInterpreter.ThisPrimitive := State.ThisPrimitive;
   FInterpreter.StrictMode := State.StrictMode;
   FInterpreter.Context := State.Context;
+  FInterpreter.CurrentProgram := State.Program_;
 end;
 
 function TJSGeneratorEngine.AdvanceGenerator(const Generator: TJSGeneratorObject; const Mode: TJSResumeMode;
                                              const Value: TJSValue): TJSBodyResult;
 begin
   FInterpreter.EnsureCallDepthAvailable;
+
+  const HasBody = Assigned(Generator.FunctionObject.BodyNode);
+  if not HasBody then
+    raise TJSErrorFactory.TypeError(GENERATOR_BODY_RELEASED);
 
   const SavedState = CaptureExecutionState;
   const IsResuming = (Generator.State = TJSGeneratorState.SuspendedYield);
@@ -367,6 +374,7 @@ begin
   FInterpreter.CurrentScope := Generator.Scope;
   FInterpreter.VarScope := Generator.VarScope;
   EnterGeneratorContext(Generator);
+  FInterpreter.CurrentProgram := Generator.FunctionObject.SourceProgram;
   FInterpreter.Generator := Generator;
   Generator.State := TJSGeneratorState.Executing;
   FInterpreter.CallDepth := FInterpreter.CallDepth + 1;

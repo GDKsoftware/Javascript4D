@@ -50,6 +50,7 @@ type
     function ShrinkTo(const NewLength: Integer): Boolean;
     function ShrinkSparsePart(const NewLength: Int64): Int64;
     procedure GrowTo(const NewLength: Integer);
+    procedure EnsureLengthWithinLimit(const NewLength: Int64);
     function IsSparseIndex(const Index: Int64): Boolean;
     function SparseElementIndexes: TList<Int64>;
     procedure AppendSparseNames(const Names: TList<string>);
@@ -79,6 +80,8 @@ type
 
     function GetProperty(const Name: TJSPropertyKey): TJSValue; override;
     procedure Push(const Value: TJSValue);
+    // Appends without the length limit, for data whose size is bounded by the text it was parsed from.
+    procedure AppendParsed(const Value: TJSValue);
     function Pop: TJSValue;
     function HasElement(const Index: Integer): Boolean;
     procedure DeleteElement(const Index: Integer);
@@ -332,6 +335,15 @@ begin
   Result := (IsSpecial and (not Descriptor.Configurable));
 end;
 
+procedure TJSArrayImpl.EnsureLengthWithinLimit(const NewLength: Int64);
+begin
+  const Limit = ArrayLengthLimit;
+
+  const ExceedsLimit = ((Limit > 0) and (NewLength > Limit));
+  if ExceedsLimit then
+    raise EJSAllocationLimitExceeded.Create(TJSAllocationKind.Elements, Limit);
+end;
+
 procedure TJSArrayImpl.GrowTo(const NewLength: Integer);
 begin
   const OldLength = FElements.Count;
@@ -416,6 +428,8 @@ end;
 
 procedure TJSArrayImpl.GrowLogicalLength(const NewLength: Int64);
 begin
+  EnsureLengthWithinLimit(NewLength);
+
   if IsSparseIndex(NewLength) then
     FSparseLength := NewLength
   else
@@ -565,10 +579,13 @@ begin
   if IsBlockedByLength(ElementIndex) then
     Exit;
 
+  const ExtendsLength = (ElementIndex >= GetLogicalLength);
+  if ExtendsLength then
+    EnsureLengthWithinLimit(ElementIndex + 1);
+
   inherited SetProperty(Name, Value);
 
   const IsStored = FProperties.ContainsKey(Name.Stored);
-  const ExtendsLength = (ElementIndex >= GetLogicalLength);
   if IsStored and ExtendsLength then
     FSparseLength := ElementIndex + 1;
 end;
@@ -585,6 +602,8 @@ begin
 
   if IsBlockedByLength(Index) then
     Exit;
+
+  EnsureLengthWithinLimit(Int64(Index) + 1);
 
   const IsSpecialElement = FProperties.ContainsKey(Name.Stored);
   inherited SetProperty(Name, Value);
@@ -665,9 +684,12 @@ begin
   if IsBlockedByLength(ElementIndex) then
     Exit(False);
 
+  const ExtendsLength = (ElementIndex >= GetLogicalLength);
+  if ExtendsLength then
+    EnsureLengthWithinLimit(ElementIndex + 1);
+
   Result := inherited DefineOwnProperty(Name, Definition);
 
-  const ExtendsLength = (ElementIndex >= GetLogicalLength);
   if Result and ExtendsLength then
     FSparseLength := ElementIndex + 1;
 end;
@@ -677,6 +699,8 @@ function TJSArrayImpl.DefineElement(const Index: Integer; const Name: TJSPropert
 begin
   if IsBlockedByLength(Index) then
     Exit(False);
+
+  EnsureLengthWithinLimit(Int64(Index) + 1);
 
   if HasElement(Index) then
     Result := RedefineElement(Index, Name, Definition)
@@ -794,6 +818,10 @@ procedure TJSArrayImpl.SetElement(const Index: Integer; const Value: TJSValue);
 begin
   const OldLength = FElements.Count;
 
+  const GrowsArray = (Index >= OldLength);
+  if GrowsArray then
+    EnsureLengthWithinLimit(Int64(Index) + 1);
+
   while FElements.Count <= Index do
   begin
     FElements.Add(TJSValue.CreateUndefined);
@@ -848,6 +876,12 @@ begin
     Exit;
   end;
 
+  EnsureLengthWithinLimit(Int64(FElements.Count) + 1);
+  FElements.Add(Value);
+end;
+
+procedure TJSArrayImpl.AppendParsed(const Value: TJSValue);
+begin
   FElements.Add(Value);
 end;
 

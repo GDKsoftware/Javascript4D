@@ -16,6 +16,9 @@ uses
   JS4D.ObjectOperations;
 
 type
+  // Counts one step of a native loop against the step budget; raises when the run is cancelled or out of budget.
+  TJSStepCounter = procedure of object;
+
   TJSArrayLike = class
   private
     const

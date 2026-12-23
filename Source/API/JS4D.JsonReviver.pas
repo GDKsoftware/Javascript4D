@@ -32,6 +32,7 @@ implementation
 uses
   JS4D.JsonRoot,
   JS4D.ArrayLike,
+  JS4D.BinaryData,
   JS4D.ObjectKeys,
   JS4D.ObjectOperations;
 
@@ -90,6 +91,8 @@ end;
 
 procedure TJSJsonReviver.WalkObjectMembers(const Container: IJSObject; const Depth: Integer);
 begin
+  TJSBinaryKeys.EnsureKeyCountWithin(Container, FLimits);
+
   for var Name in TJSObjectKeys.Enumerable(Container) do
   begin
     WalkMember(Container, Name, Depth);

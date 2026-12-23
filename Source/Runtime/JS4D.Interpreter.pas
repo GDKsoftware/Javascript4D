@@ -58,6 +58,8 @@ type
 
   TJSGCRootProvider = reference to procedure(const MarkValue: TJSValueVisitor);
 
+  TJSValueSource = reference to procedure(const Visit: TJSValueVisitor);
+
   TJSBoundFunction = record
     Target: IJSFunction;
     Arguments: TArray<TJSValue>;
@@ -130,8 +132,9 @@ type
     FHeapEntries: Integer;
     FFunctionRegistry: TList<IJSFunction>;
     FScopeRegistry: TList<IJSScope>;
-    FFunctionPrograms: TDictionary<Pointer, TObject>;
     FBoundFunctions: TDictionary<Pointer, TJSBoundFunction>;
+    FClosureValues: TDictionary<Pointer, TJSValueSource>;
+    FReleasedFunction: TNativeFunction;
     FCurrentProgram: TObject;
     FCancelRequested: Int64;
     FExecutionDepth: Integer;
@@ -272,6 +275,7 @@ type
     procedure OpenStepSlice;
     function IsCancelRequested: Boolean;
     function GetStepCount: Int64;
+    procedure SetMaxArrayLength(const Value: Integer);
     function ErrorConstructorName(const Error: Exception): string;
     function TryFindErrorConstructor(const Error: Exception; out ErrorConstructor: IJSFunction): Boolean;
     function CreateErrorValue(const Error: Exception): TJSValue;
@@ -461,6 +465,10 @@ type
                                      const NewTarget: IJSFunction): TJSValue;
     procedure EnterArrowContext(const Func: IJSFunction);
     procedure ReleaseFunctionContents(const Func: IJSFunction);
+    procedure ReleaseUnreachableFunction(const Func: IJSFunction);
+    class function CreateReleasedFunction: TNativeFunction; static;
+    function IsCollectionRoot(const Func: IJSFunction): Boolean;
+    procedure VisitClosureValues(const Func: IJSFunction; const Visit: TJSValueVisitor);
     class function IsLongChain(const ChainLength: Integer): Boolean; static; inline;
     procedure WriteMember(const Base: TJSValue; const PropName: TJSPropertyKey; const Value: TJSValue);
     function VisitNewExpression(const Node: TJSNewExpression): TJSValue;
@@ -522,6 +530,8 @@ type
     function GetGlobalVariable(const Name: string): TJSValue;
     procedure CollectGarbage;
     function LivePrograms: TArray<TObject>;
+    function IsRunningScript: Boolean;
+    procedure HoldClosureValues(const Func: IJSFunction; const Source: TJSValueSource);
     function ExecuteFunctionMethod(const Func: IJSFunction; const MethodName: string;
                                    const Args: TArray<TJSValue>): TJSValue;
     function ExecuteArrayMethod(const Arr: IJSArray; const MethodName: string; const Args: TArray<TJSValue>): TJSValue;
@@ -573,6 +583,7 @@ type
     property BypassNode: TJSASTNode read FBypassNode write FBypassNode;
     property CallDepth: Integer read FCallDepth write FCallDepth;
     property Context: TJSCallContext read FContext write FContext;
+    property CurrentProgram: TObject read FCurrentProgram write FCurrentProgram;
     property CurrentScope: IJSScope read FCurrentScope write FCurrentScope;
     property Generator: TJSGeneratorObject read FGenerator write FGenerator;
     property Generators: TJSObjectRegistry read FGenerators write FGenerators;
@@ -618,7 +629,7 @@ type
     property StepCount: Int64 read GetStepCount;
     property MaxCallDepth: Integer read FLimits.MaxCallDepth write FLimits.MaxCallDepth;
     property MaxStringLength: Integer read FLimits.MaxStringLength write FLimits.MaxStringLength;
-    property MaxArrayLength: Integer read FLimits.MaxArrayLength write FLimits.MaxArrayLength;
+    property MaxArrayLength: Integer read FLimits.MaxArrayLength write SetMaxArrayLength;
   end;
 
 implementation
@@ -648,6 +659,7 @@ const
   CANNOT_ASSIGN_PROPERTY = 'Cannot assign to property ''%s'' in strict mode';
   OBJECT_KEY_DESCRIPTION = '[object]';
   POISONED_PROPERTY = 'Restricted property cannot be accessed in strict mode';
+  RELEASED_FUNCTION_CALL = 'The function was released by garbage collection and can no longer be called';
   FUNCTION_NAME_ASSIGNMENT = 'Assignment to the name of a function expression';
   CALLEE_PROPERTY = 'callee';
   INVALID_FUNCTION_SOURCE = 'Invalid function parameters or body';
@@ -721,8 +733,9 @@ begin
   FGenerators := TJSObjectRegistry.Create;
   FGeneratorEngine := TJSGeneratorEngine.Create(Self);
   FClassBuilder := TJSClassBuilder.Create(Self);
-  FFunctionPrograms := TDictionary<Pointer, TObject>.Create;
   FBoundFunctions := TDictionary<Pointer, TJSBoundFunction>.Create;
+  FClosureValues := TDictionary<Pointer, TJSValueSource>.Create;
+  FReleasedFunction := CreateReleasedFunction();
   FCurrentProgram := nil;
   FCancelRequested := 0;
   FExecutionDepth := 0;
@@ -731,6 +744,7 @@ begin
   FStepSlice := 0;
   FStepsUntilCheck := 0;
   FLimits := TJSLimits.Default;
+  FHeap.ArrayLengthLimit := FLimits.MaxArrayLength;
   FCallDepth := 0;
   FStackFloor := TJSStackGuard.CurrentFloor;
   const PreviousHeap = EnterHeap;
@@ -771,8 +785,9 @@ begin
   FGenerators.Free;
   FGeneratorEngine.Free;
   FClassBuilder.Free;
-  FFunctionPrograms.Free;
   FBoundFunctions.Free;
+  FClosureValues.Free;
+  FReleasedFunction := nil;
   FGeneratorFunctionPrototype := nil;
   FGeneratorPrototype := nil;
   FAsyncFunctionPrototype := nil;
@@ -839,8 +854,17 @@ begin
   if not IsRegistered then
     FFunctionRegistry.Add(Func);
 
+  const NeedsSourceProgram = ((not Func.IsNative) and (not Assigned(Func.SourceProgram)));
+  if NeedsSourceProgram then
+    Func.SourceProgram := FCurrentProgram;
+end;
+
+// A native function that keeps script values in the closure of its implementation
+// reports them through Source. Such a function is collected like a script function.
+procedure TJSInterpreter.HoldClosureValues(const Func: IJSFunction; const Source: TJSValueSource);
+begin
   const Identity = TJSObjectOperations.IdentityOf(Func);
-  FFunctionPrograms.AddOrSetValue(Identity, FCurrentProgram);
+  FClosureValues.AddOrSetValue(Identity, Source);
 end;
 
 procedure TJSInterpreter.RegisterScope(const Scope: IJSScope);
@@ -1171,7 +1195,6 @@ begin
 
   while Values.HasNext do
   begin
-    FLimits.EnsureArrayLength(Target.Length + 1);
     Target.Push(Values.Next);
   end;
 end;
@@ -2488,6 +2511,8 @@ begin
 
     while Assigned(Current) do
     begin
+      TJSBinaryKeys.EnsureKeyCountWithin(Current, FLimits);
+
       for var Name in Current.GetOwnPropertyNames do
       begin
         const IsShadowed = not Visited.Add(Name);
@@ -3351,6 +3376,47 @@ begin
   DetachProperties(Func);
 end;
 
+// The program that holds the body of the function can be freed after this, so the
+// function gives up its body: calling it from then on raises a TypeError.
+procedure TJSInterpreter.ReleaseUnreachableFunction(const Func: IJSFunction);
+begin
+  const Identity = TJSObjectOperations.IdentityOf(Func);
+  FBoundFunctions.Remove(Identity);
+  FClosureValues.Remove(Identity);
+
+  ReleaseFunctionContents(Func);
+  Func.RetireCode(FReleasedFunction);
+end;
+
+class function TJSInterpreter.CreateReleasedFunction: TNativeFunction;
+begin
+  Result :=
+    function(const This: IJSObject; const Args: TArray<TJSValue>): TJSValue
+    begin
+      raise TJSErrorFactory.TypeError(RELEASED_FUNCTION_CALL);
+    end;
+end;
+
+function TJSInterpreter.IsCollectionRoot(const Func: IJSFunction): Boolean;
+begin
+  const Identity = TJSObjectOperations.IdentityOf(Func);
+
+  Result := (Func.IsNative and (not FClosureValues.ContainsKey(Identity)));
+end;
+
+procedure TJSInterpreter.VisitClosureValues(const Func: IJSFunction; const Visit: TJSValueVisitor);
+begin
+  var Source: TJSValueSource;
+  const Identity = TJSObjectOperations.IdentityOf(Func);
+  if FClosureValues.TryGetValue(Identity, Source) then
+    Source(Visit);
+end;
+
+function TJSInterpreter.IsRunningScript: Boolean;
+begin
+  Result := ((FExecutionDepth > 0) or (FCallDepth > 0));
+end;
+
 procedure TJSInterpreter.RequireBoundThis;
 begin
   const HasBinding = Assigned(FContext.Binding);
@@ -3922,7 +3988,7 @@ begin
     begin
       if IsRest then
       begin
-        const RemainingValues = Frame.Source.Remaining;
+        const RemainingValues = Frame.Source.Remaining(FLimits);
         Frame.Current := CreateRestArray(RemainingValues, 0);
       end
       else
@@ -3957,7 +4023,7 @@ begin
     if Element is TJSSpreadElement then
     begin
       const RestTarget = ResolvePatternTarget(TJSSpreadElement(Element).Argument, Mode);
-      const RemainingValues = Source.Remaining;
+      const RemainingValues = Source.Remaining(FLimits);
       const RestArray = CreateRestArray(RemainingValues, 0);
       StorePatternTarget(RestTarget, RestArray, Mode);
       Break;
@@ -4200,6 +4266,7 @@ begin
     Exit;
 
   const SourceObject = Source.ToObject;
+  TJSBinaryKeys.EnsureKeyCountWithin(SourceObject, FLimits);
 
   for var PropName in TJSObjectOperations.OwnKeys(SourceObject) do
   begin
@@ -5539,6 +5606,12 @@ begin
     Arr.Prototype := FArrayPrototype;
 end;
 
+procedure TJSInterpreter.SetMaxArrayLength(const Value: Integer);
+begin
+  FLimits.MaxArrayLength := Value;
+  FHeap.ArrayLengthLimit := Value;
+end;
+
 function TJSInterpreter.EnterHeap: TJSHeap;
 begin
   Result := TJSHeap.Switch(FHeap);
@@ -5716,7 +5789,10 @@ begin
   const OldScope = FCurrentScope;
   const OldVarScope = FVarScope;
   const OldContext = FContext;
+  const OldProgram = FCurrentProgram;
   const IsArrow = Func.IsArrow;
+  // Functions created while this body runs belong to the program that holds the body.
+  FCurrentProgram := Func.SourceProgram;
   if IsArrow then
   begin
     EnterArrowContext(Func);
@@ -5776,6 +5852,7 @@ begin
     FThisPrimitive := OldThisPrimitive;
     FStrictMode := OldStrictMode;
     FContext := OldContext;
+    FCurrentProgram := OldProgram;
   end;
 end;
 
@@ -5881,7 +5958,7 @@ begin
 
     const Definition = TJSPropertyDefinition.ForDataProperty(Source[Index]);
     const ElementKey = IntToStr(Index);
-    TJSPropertyDescriptors.Define(Created, ElementKey, Definition, FLimits);
+    TJSPropertyDescriptors.Define(Created, ElementKey, Definition);
   end;
 end;
 
@@ -6000,8 +6077,14 @@ function TJSInterpreter.ExecuteArrayIterationMethodCore(const Target: IJSObject;
                                                         const Args: TArray<TJSValue>;
                                                         const BeforeElements: TProc): TJSValue;
 begin
-  const Executor = CreateCallbackExecutor(MethodName, Args);
-  Result := TJSArrayIteration.Call(Target, MethodName, Args, Executor, FArrayPrototype, FLimits, BeforeElements);
+  var Context: TJSArrayIterationContext;
+  Context.Executor       := CreateCallbackExecutor(MethodName, Args);
+  Context.ArrayPrototype := FArrayPrototype;
+  Context.Limits         := FLimits;
+  Context.CountStep      := ConsumeStep;
+  Context.BeforeElements := BeforeElements;
+
+  Result := TJSArrayIteration.Call(Target, MethodName, Args, Context);
 end;
 
 function TJSInterpreter.ExecuteGenericArrayMethodCore(const Target: IJSObject; const MethodName: string;
@@ -6013,6 +6096,7 @@ begin
   Context.Limits := FLimits;
   Context.Executor := CreateCallbackExecutor(MethodName, Args);
   Context.InvokeMethod := InvokeMethod;
+  Context.CountStep := ConsumeStep;
 
   Result := TJSArrayGeneric.Call(Target, MethodName, Args, Context);
 end;
@@ -6049,6 +6133,7 @@ begin
   var Context: TJSArrayStaticsContext;
   Context.ArrayPrototype := FArrayPrototype;
   Context.Limits := FLimits;
+  Context.CountStep := ConsumeStep;
   Context.Construct :=
     function(const Constructor_: IJSFunction; const ConstructorArgs: TArray<TJSValue>): TJSValue
     begin
@@ -6193,6 +6278,24 @@ begin
   BoundInfo.Arguments := BoundArgs;
   const Identity = TJSObjectOperations.IdentityOf(Result);
   FBoundFunctions.Add(Identity, BoundInfo);
+
+  HoldClosureValues(Result,
+    procedure(const Visit: TJSValueVisitor)
+    begin
+      const TargetValue = TJSValue.CreateObject(Target);
+      Visit(TargetValue);
+
+      if Assigned(BoundThis) then
+      begin
+        const ThisValue = TJSValue.CreateObject(BoundThis);
+        Visit(ThisValue);
+      end;
+
+      for var BoundArgument in BoundArgs do
+      begin
+        Visit(BoundArgument);
+      end;
+    end);
 end;
 
 function TJSInterpreter.UnwrapBoundFunction(const Func: IJSFunction): IJSFunction;
@@ -6320,7 +6423,6 @@ begin
     Exit;
   end;
 
-  FLimits.EnsureArrayLength(Int64(Index) + 1);
   Target.SetProperty(PropName, Value);
 end;
 
@@ -6332,8 +6434,7 @@ begin
   if LengthIsWritable then
   begin
     const Definition = TJSPropertyDefinition.ForValue(Value);
-    const CheckedDefinition = TJSPropertyDescriptors.WithCheckedLength(Target, LENGTH_PROPERTY, Definition, FLimits);
-    IsAssigned := Target.DefineOwnProperty(LENGTH_PROPERTY, CheckedDefinition);
+    IsAssigned := Target.DefineOwnProperty(LENGTH_PROPERTY, Definition);
   end;
 
   if (not IsAssigned) and FStrictMode then
@@ -6489,7 +6590,7 @@ end;
 
 procedure TJSInterpreter.CollectGarbage;
 begin
-  const Marker = TJSGarbageMarker.Create;
+  const Marker = TJSGarbageMarker.Create(VisitClosureValues);
   try
     Marker.Mark(FGlobalScope);
     Marker.Mark(FCurrentScope);
@@ -6510,8 +6611,10 @@ begin
     end;
 
     for var Func in FFunctionRegistry do
-      if Func.IsNative then
+    begin
+      if IsCollectionRoot(Func) then
         Marker.Mark(Func);
+    end;
 
     Marker.TraceReferences;
 
@@ -6520,9 +6623,7 @@ begin
       const Func = FFunctionRegistry[Index];
       if not Marker.IsLive(Func) then
       begin
-        const Identity = TJSObjectOperations.IdentityOf(Func);
-        FFunctionPrograms.Remove(Identity);
-        ReleaseFunctionContents(Func);
+        ReleaseUnreachableFunction(Func);
         FFunctionRegistry.Delete(Index);
       end;
     end;
@@ -6546,11 +6647,18 @@ begin
   const Programs = TList<TObject>.Create;
   const Seen = THashSet<TObject>.Create;
   try
-    for var Pair in FFunctionPrograms do
+    if Assigned(FCurrentProgram) then
     begin
-      const IsNewProgram = Assigned(Pair.Value) and Seen.Add(Pair.Value);
+      Seen.Add(FCurrentProgram);
+      Programs.Add(FCurrentProgram);
+    end;
+
+    for var Func in FFunctionRegistry do
+    begin
+      const SourceProgram = Func.SourceProgram;
+      const IsNewProgram = (Assigned(SourceProgram) and Seen.Add(SourceProgram));
       if IsNewProgram then
-        Programs.Add(Pair.Value);
+        Programs.Add(SourceProgram);
     end;
 
     Result := Programs.ToArray;

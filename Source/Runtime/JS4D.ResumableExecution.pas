@@ -39,6 +39,7 @@ type
     Scope: IJSScope;
     VarScope: IJSScope;
     Context: TJSCallContext;
+    Program_: TObject;
     Generator: TJSGeneratorObject;
   end;
 

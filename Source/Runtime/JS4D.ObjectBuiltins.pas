@@ -197,7 +197,7 @@ begin
 
   const PropertyKey = Key.ToPropertyKey(FInterpreter.Limits);
 
-  TJSPropertyDescriptors.Define(Target, PropertyKey, Definition, FInterpreter.Limits);
+  TJSPropertyDescriptors.Define(Target, PropertyKey, Definition);
 end;
 
 function TJSObjectBuiltins.FromEntries(const Args: TArray<TJSValue>): TJSValue;

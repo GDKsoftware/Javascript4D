@@ -529,6 +529,8 @@ begin
   const IsIncludesMode = (Mode = TSearchMode.Includes);
   for var Index := FirstIndex(Offset, ElementCount) to ElementCount - 1 do
   begin
+    FInterpreter.ConsumeStep;
+
     if not IsMatchAt(View, Index, Target, Mode) then
       Continue;
 
@@ -574,6 +576,8 @@ begin
   var Index := BackwardStart(Args, ElementCount);
   while Index >= 0 do
   begin
+    FInterpreter.ConsumeStep;
+
     if IsMatchAt(View, Index, Target, TSearchMode.LastIndexOf) then
     begin
       Result := TJSValue.CreateNumber(Index);
@@ -610,6 +614,8 @@ begin
   try
     for var Index := 0 to ElementCount - 1 do
     begin
+      FInterpreter.ConsumeStep;
+
       const HasSeparator = (Index > 0);
       if HasSeparator then
         Builder.Append(Separator);
@@ -837,6 +843,8 @@ begin
   var TargetPosition := 0;
   for var Index := FromIndex to EndIndex - 1 do
   begin
+    FInterpreter.ConsumeStep;
+
     const Element = View.ReadElement(Index);
     Target.StoreConvertedValue(TargetPosition, Element);
     Inc(TargetPosition);

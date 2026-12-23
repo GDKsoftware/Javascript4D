@@ -26,6 +26,7 @@ type
   TEngineLifetimeTests = class
   private
     procedure RunScript(const Script: string);
+    procedure RunScriptWithoutArrayLimit(const Script: string);
     procedure RunFailingScript(const Script: string);
     function BytesLeaked(const RunOnce: TProc): Int64;
     procedure ReleaseDeepChain(const Script: string; const ClearHead: Boolean);
@@ -111,7 +112,6 @@ type
     [TestCase('Typed array element callbacks', 'var a = new Int8Array(3); a.forEach(function (v, i, o) { o.length; }); a.every(function (v) { return v === 0; });', SCRIPT_SEPARATOR)]
     [TestCase('Typed array reduce and find', 'var a = new Int8Array(3); a.reduce((x, y) => x + y, 0); a.find(x => x === 0);', SCRIPT_SEPARATOR)]
     [TestCase('Typed array accessor returning the array', 'var a = new Int8Array(3); Object.defineProperty(a, "x", { get() { return a; } });', SCRIPT_SEPARATOR)]
-    [TestCase('Sparse arrays', 'var a = []; a[4294967294] = () => a; a[3000000000] = [a]; Object.getOwnPropertyNames(a); delete a[3000000000]; var b = [1]; b[3500000000] = b; b.length = 1;', SCRIPT_SEPARATOR)]
     [TestCase('Symbol and string keys that look alike', 'var s = Symbol("k"); var o = { [s]: () => o, "\uFDD0100": () => o }; o[s](); o["\uFDD0100"](); Object.keys(o); Object.getOwnPropertySymbols(o); JSON.stringify(JSON.parse(''{"\uFDD0101": 1}''));', SCRIPT_SEPARATOR)]
     [TestCase('Array with conversion hooks', 'var a = [1]; a.toString = function () { return String(a.length); }; a[Symbol.toPrimitive] = () => a.length; String(a); a + 1; var o = {}; o[a] = a; var b = [a]; b.join = () => typeof b; String(b);', SCRIPT_SEPARATOR)]
     [TestCase('Replaced array prototype conversions', 'var t = Array.prototype.toString; Array.prototype.toString = function () { return String(this.length); }; String([1, [2]]); Array.prototype.toString = t; Array.prototype.valueOf = function () { return this; }; [1] + 1; delete Array.prototype.valueOf;', SCRIPT_SEPARATOR)]
@@ -203,7 +203,6 @@ type
     [TestCase('Object created without a prototype', 'var a = Object.create(null); var b = Object.create(a); a.b = b; b.a = a;', SCRIPT_SEPARATOR)]
     [TestCase('Array containing itself', 'var a = []; a.push(a);', SCRIPT_SEPARATOR)]
     [TestCase('Arrays referring to each other', 'var a = [1, 2]; var b = [a]; a[5] = b; a.length = 10; b.x = a; a.y = b;', SCRIPT_SEPARATOR)]
-    [TestCase('Sparse array holding itself', 'var a = []; a[4294967294] = a; a[3000000000] = [a]; a[0] = a;', SCRIPT_SEPARATOR)]
     [TestCase('Array of objects pointing back', 'var a = []; for (var i = 0; i < 10; i++) { a.push({ list: a, i: i }); }', SCRIPT_SEPARATOR)]
     [TestCase('Map with itself as key and value', 'var m = new Map(); m.set(m, m);', SCRIPT_SEPARATOR)]
     [TestCase('Set and map in a cycle', 'var s = new Set(); var m = new Map(); s.add(m); m.set("s", s); m.set(s, [m, s]);', SCRIPT_SEPARATOR)]
@@ -258,6 +257,11 @@ type
     [TestCase('Statement nesting that is parsed', 'eval("if (1) ".repeat(900) + "1;");', SCRIPT_SEPARATOR)]
     [TestCase('Array conversions that change the prototype chain', 'for (var i = 0; i < 3; i++) { String([i]); Array.prototype.toString = function () { return "T"; }; String([i]); Object.setPrototypeOf(Array.prototype, { toString: Object.prototype.toString }); String([i]); }', SCRIPT_SEPARATOR)]
     procedure Engine_AfterDestruction_ReleasesAllMemory(const Script: string);
+
+    [Test]
+    [TestCase('Sparse arrays', 'var a = []; a[4294967294] = () => a; a[3000000000] = [a]; Object.getOwnPropertyNames(a); delete a[3000000000]; var b = [1]; b[3500000000] = b; b.length = 1;', SCRIPT_SEPARATOR)]
+    [TestCase('Sparse array holding itself', 'var a = []; a[4294967294] = a; a[3000000000] = [a]; a[0] = a;', SCRIPT_SEPARATOR)]
+    procedure Engine_WithoutArrayLimitAfterDestruction_ReleasesAllMemory(const Script: string);
 
     [Test]
     [TestCase('Duplicate let in a block', '{ let a; let a; }', SCRIPT_SEPARATOR)]
@@ -375,6 +379,7 @@ type
 implementation
 
 const
+  NO_ARRAY_LIMIT = 0;
   WARM_UP_RUNS = 2;
   MEASURED_RUNS = 5;
   DEEP_CHAIN_LENGTH = 200000;
@@ -401,6 +406,17 @@ procedure TEngineLifetimeTests.RunScript(const Script: string);
 begin
   const Engine = TJSEngine.Create;
   try
+    Engine.Execute(Script);
+  finally
+    Engine.Free;
+  end;
+end;
+
+procedure TEngineLifetimeTests.RunScriptWithoutArrayLimit(const Script: string);
+begin
+  const Engine = TJSEngine.Create;
+  try
+    Engine.MaxArrayLength := NO_ARRAY_LIMIT;
     Engine.Execute(Script);
   finally
     Engine.Free;
@@ -464,6 +480,17 @@ begin
     procedure
     begin
       RunScript(Script);
+    end);
+
+  AssertNothingLeaked(LeakedBytes);
+end;
+
+procedure TEngineLifetimeTests.Engine_WithoutArrayLimitAfterDestruction_ReleasesAllMemory(const Script: string);
+begin
+  const LeakedBytes = BytesLeaked(
+    procedure
+    begin
+      RunScriptWithoutArrayLimit(Script);
     end);
 
   AssertNothingLeaked(LeakedBytes);

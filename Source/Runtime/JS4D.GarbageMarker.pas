@@ -5,18 +5,27 @@ interface
 uses
   System.SysUtils,
   System.Generics.Collections,
+  JS4D.ObjectHeap,
   JS4D.Types,
   JS4D.ObjectKeys,
   JS4D.ArgumentsObject,
+  JS4D.BinaryData,
   JS4D.ObjectOperations,
   JS4D.GeneratorObjects;
 
 type
+  TJSFunctionValueSource = reference to procedure(const Func: IJSFunction; const Visit: TJSValueVisitor);
+
   TJSGarbageMarker = class
   private
     FLive: TDictionary<Pointer, Byte>;
     FWork: TList<IInterface>;
+    FClosureValues: TJSFunctionValueSource;
 
+    procedure MarkHeapObject(const Item: TJSHeapObject);
+    procedure MarkHeapReferences(const Item: IInterface);
+    procedure MarkHeldReferences(const Item: IInterface);
+    procedure MarkClosureValues(const Func: IJSFunction);
     procedure MarkGeneratorReferences(const Generator: IJSGenerator);
     procedure MarkFrame(const Frame: IJSFrame);
     procedure MarkOwnProperties(const Obj: IJSObject);
@@ -28,7 +37,7 @@ type
     procedure TraceObject(const Obj: IJSObject);
 
   public
-    constructor Create;
+    constructor Create(const ClosureValues: TJSFunctionValueSource);
     destructor Destroy; override;
 
     procedure Mark(const Item: IInterface);
@@ -43,11 +52,14 @@ implementation
 
 { TJSGarbageMarker }
 
-constructor TJSGarbageMarker.Create;
+// ClosureValues reports the values a native function keeps in the closure of its
+// implementation, which the marker cannot read from the function object.
+constructor TJSGarbageMarker.Create(const ClosureValues: TJSFunctionValueSource);
 begin
   inherited Create;
   FLive := TDictionary<Pointer, Byte>.Create;
   FWork := TList<IInterface>.Create;
+  FClosureValues := ClosureValues;
 end;
 
 destructor TJSGarbageMarker.Destroy;
@@ -127,6 +139,35 @@ begin
   end;
 end;
 
+procedure TJSGarbageMarker.MarkHeapObject(const Item: TJSHeapObject);
+begin
+  var Reference: IInterface;
+  if Item.GetInterface(IInterface, Reference) then
+    Mark(Reference);
+end;
+
+procedure TJSGarbageMarker.MarkHeapReferences(const Item: IInterface);
+begin
+  const Target = Item as TObject;
+  if Target is TJSHeapObject then
+    TJSHeapObject(Target).VisitHeapReferences(MarkHeapObject);
+end;
+
+procedure TJSGarbageMarker.MarkHeldReferences(const Item: IInterface);
+begin
+  MarkHeapReferences(Item);
+
+  var Holder: IJSReferenceHolder;
+  if Supports(Item, IJSReferenceHolder, Holder) then
+    Holder.EnumerateHeldReferences(Mark);
+end;
+
+procedure TJSGarbageMarker.MarkClosureValues(const Func: IJSFunction);
+begin
+  if Assigned(FClosureValues) then
+    FClosureValues(Func, MarkValue);
+end;
+
 procedure TJSGarbageMarker.TraceReferences;
 begin
   while FWork.Count > 0 do
@@ -145,6 +186,8 @@ begin
   var Proxy: IJSProxy;
   var Arr: IJSArray;
   var Obj: IJSObject;
+
+  MarkHeldReferences(Item);
 
   if Supports(Item, IJSScope, Scope) then
     TraceScope(Scope)
@@ -178,6 +221,7 @@ begin
   Mark(Func.Prototype);
   Mark(Func.HomeObject);
   MarkFrame(Func.Frame);
+  MarkClosureValues(Func);
   MarkOwnProperties(Func);
 end;
 
@@ -201,7 +245,12 @@ begin
     MarkGeneratorReferences(Generator);
 
   Mark(Obj.Prototype);
-  MarkOwnProperties(Obj);
+
+  // A typed array reports its own properties as held references; listing its keys
+  // would build one key for every element.
+  const IsTypedArray = Supports(Obj, IJSTypedArray);
+  if not IsTypedArray then
+    MarkOwnProperties(Obj);
 end;
 
 end.

@@ -173,6 +173,7 @@ begin
     var Item: TJSValue;
     while Reader(Item) do
     begin
+      FInterpreter.Limits.EnsureArrayLength(Int64(Collected.Count) + 1);
       Collected.Add(Item);
     end;
 

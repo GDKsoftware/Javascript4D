@@ -26,6 +26,7 @@ type
     Limits: TJSLimits;
     Executor: TJSCallbackExecutor;
     InvokeMethod: TJSMethodInvoker;
+    CountStep: TJSStepCounter;
   end;
 
   TJSArrayGeneric = class
@@ -71,7 +72,7 @@ type
                                 const Context: TJSArrayGenericContext;
                                 const FormatElement: TElementFormatter): string; static;
     class function ReadSpreadableFlag(const Item: TJSValue): TJSValue; static;
-    class function Push(const Target: IJSObject; const Args: TArray<TJSValue>): TJSValue; static;
+    class function Push(const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayGenericContext): TJSValue; static;
     class function Pop(const Target: IJSObject): TJSValue; static;
     class function Shift(const Target: IJSObject; const Context: TJSArrayGenericContext): TJSValue; static;
     class function Unshift(const Target: IJSObject; const Args: TArray<TJSValue>;
@@ -93,7 +94,7 @@ type
                         const Context: TJSArrayGenericContext): TJSValue; static;
     class function CopyWithin(const Target: IJSObject; const Args: TArray<TJSValue>;
                               const Context: TJSArrayGenericContext): TJSValue; static;
-    class procedure MoveRange(const Target: IJSObject; const FromIndex, ToIndex, Count: Int64); static;
+    class procedure MoveRange(const Target: IJSObject; const FromIndex, ToIndex, Count: Int64; const Context: TJSArrayGenericContext); static;
 
     class function CopyRange(const Source: IJSObject; const FirstIndex, Count: Int64;
                              const Context: TJSArrayGenericContext): IJSArray; static;
@@ -108,8 +109,7 @@ type
                                     const Context: TJSArrayGenericContext): Int64; static;
     class procedure StoreConcatElement(const Combined: IJSArray; const Index: Int64; const Element: TJSValue;
                                        const Context: TJSArrayGenericContext); static;
-    class procedure WriteSortedElements(const Target: IJSObject; const Sorted: IJSArray;
-                                        const UndefinedCount, Count: Int64); static;
+    class procedure WriteSortedElements(const Target: IJSObject; const Sorted: IJSArray; const UndefinedCount, Count: Int64; const Context: TJSArrayGenericContext); static;
 
   public
     class function Handles(const MethodName: string): Boolean; static;
@@ -240,7 +240,7 @@ begin
     raise ENotSupportedException.CreateFmt(UNSUPPORTED_METHOD, [MethodName]);
 
   case Method of
-    TGenericMethod.Push         : Result := Push(Target, Args);
+    TGenericMethod.Push         : Result := Push(Target, Args, Context);
     TGenericMethod.Pop          : Result := Pop(Target);
     TGenericMethod.Shift        : Result := Shift(Target, Context);
     TGenericMethod.Unshift      : Result := Unshift(Target, Args, Context);
@@ -259,10 +259,14 @@ begin
   end;
 end;
 
-class function TJSArrayGeneric.Push(const Target: IJSObject; const Args: TArray<TJSValue>): TJSValue;
+class function TJSArrayGeneric.Push(const Target: IJSObject; const Args: TArray<TJSValue>; const Context: TJSArrayGenericContext): TJSValue;
 begin
   var Count := TJSArrayLike.ToLength(Target);
   TJSArrayLike.RequireSafeLength(Count + Length(Args));
+
+  const GrowsArray = Supports(Target, IJSArray);
+  if GrowsArray then
+    Context.Limits.EnsureArrayLength(Count + Length(Args));
 
   for var Item in Args do
   begin
@@ -308,6 +312,7 @@ begin
   Result := TJSArrayLike.GetElement(Target, 0);
   for var Index: Int64 := 1 to Count - 1 do
   begin
+    Context.CountStep();
     Context.Limits.EnsureArrayLength(Index);
     TJSArrayLike.MoveElement(Target, Index, Index - 1);
   end;
@@ -329,6 +334,7 @@ begin
 
     for var Index: Int64 := Count downto 1 do
     begin
+      Context.CountStep();
       Context.Limits.EnsureArrayLength(Count - Index + 1);
       TJSArrayLike.MoveElement(Target, Index - 1, Index + ItemCount - 1);
     end;
@@ -379,12 +385,14 @@ class procedure TJSArrayGeneric.ShiftTailDown(const Target: IJSObject;
 begin
   for var Index: Int64 := Start to Count - DeleteCount - 1 do
   begin
+    Context.CountStep();
     Context.Limits.EnsureArrayLength(Index - Start + 1);
     TJSArrayLike.MoveElement(Target, Index + DeleteCount, Index + ItemCount);
   end;
 
   for var Index: Int64 := Count downto Count - DeleteCount + ItemCount + 1 do
   begin
+    Context.CountStep();
     Context.Limits.EnsureArrayLength(Count - Index + 1);
     TJSArrayLike.DeleteElement(Target, Index - 1);
   end;
@@ -396,6 +404,7 @@ class procedure TJSArrayGeneric.ShiftTailUp(const Target: IJSObject;
 begin
   for var Index: Int64 := Count - DeleteCount downto Start + 1 do
   begin
+    Context.CountStep();
     Context.Limits.EnsureArrayLength(Count - DeleteCount - Index + 1);
     TJSArrayLike.MoveElement(Target, Index + DeleteCount - 1, Index + ItemCount - 1);
   end;
@@ -412,6 +421,8 @@ begin
 
   for var Offset: Int64 := 0 to Count - 1 do
   begin
+    Context.CountStep();
+
     var Element: TJSValue;
     if TJSArrayLike.TryGetElement(Source, FirstIndex + Offset, Element) then
       Result[Integer(Offset)] := Element;
@@ -440,6 +451,7 @@ begin
 
   for var LowerIndex: Int64 := 0 to (Count div 2) - 1 do
   begin
+    Context.CountStep();
     Context.Limits.EnsureArrayLength(LowerIndex + 1);
     SwapMirroredElements(Target, LowerIndex, Count - LowerIndex - 1);
   end;
@@ -461,6 +473,7 @@ begin
 
   for var Index: Int64 := StartIndex to EndIndex - 1 do
   begin
+    Context.CountStep();
     TJSArrayLike.SetElement(Target, Index, FillValue);
   end;
 
@@ -483,19 +496,20 @@ begin
   if HasElementsToMove then
   begin
     Context.Limits.EnsureArrayLength(MoveCount);
-    MoveRange(Target, FromIndex, ToIndex, MoveCount);
+    MoveRange(Target, FromIndex, ToIndex, MoveCount, Context);
   end;
 
   Result := TJSValue.CreateObject(Target);
 end;
 
-class procedure TJSArrayGeneric.MoveRange(const Target: IJSObject; const FromIndex, ToIndex, Count: Int64);
+class procedure TJSArrayGeneric.MoveRange(const Target: IJSObject; const FromIndex, ToIndex, Count: Int64; const Context: TJSArrayGenericContext);
 begin
   const OverlapsForward = (FromIndex < ToIndex) and (ToIndex < FromIndex + Count);
   if OverlapsForward then
   begin
     for var Offset: Int64 := Count - 1 downto 0 do
     begin
+      Context.CountStep();
       TJSArrayLike.MoveElement(Target, FromIndex + Offset, ToIndex + Offset);
     end;
     Exit;
@@ -503,6 +517,7 @@ begin
 
   for var Offset: Int64 := 0 to Count - 1 do
   begin
+    Context.CountStep();
     TJSArrayLike.MoveElement(Target, FromIndex + Offset, ToIndex + Offset);
   end;
 end;
@@ -536,6 +551,8 @@ begin
   try
     for var Index: Int64 := 0 to Count - 1 do
     begin
+      Context.CountStep();
+
       const NeedsSeparator = (Index > 0);
       if NeedsSeparator then
         Builder.Append(Separator);
@@ -621,6 +638,7 @@ begin
 
   for var Index: Int64 := 0 to SourceLength - 1 do
   begin
+    Context.CountStep();
     Context.Limits.EnsureArrayLength(Index + 1);
 
     var Element: TJSValue;
@@ -634,7 +652,6 @@ end;
 class procedure TJSArrayGeneric.StoreConcatElement(const Combined: IJSArray; const Index: Int64;
                                                    const Element: TJSValue; const Context: TJSArrayGenericContext);
 begin
-  Context.Limits.EnsureArrayLength(Index + 1);
   TJSArrayLike.RequireArrayLength(Index + 1);
 
   Combined[Integer(Index)] := Element;
@@ -653,6 +670,8 @@ begin
 
   for var Index: Int64 := 0 to Count - 1 do
   begin
+    Context.CountStep();
+
     var Element: TJSValue;
     if not TJSArrayLike.TryGetElement(Target, Index, Element) then
       Continue;
@@ -665,17 +684,17 @@ begin
 
   TJSBuiltins.CallArrayMethodWithCallback(Defined, METHOD_SORT, Args, Context.Executor, Context.Limits);
 
-  WriteSortedElements(Target, Defined, UndefinedCount, Count);
+  WriteSortedElements(Target, Defined, UndefinedCount, Count, Context);
   Result := TJSValue.CreateObject(Target);
 end;
 
-class procedure TJSArrayGeneric.WriteSortedElements(const Target: IJSObject; const Sorted: IJSArray;
-                                                    const UndefinedCount, Count: Int64);
+class procedure TJSArrayGeneric.WriteSortedElements(const Target: IJSObject; const Sorted: IJSArray; const UndefinedCount, Count: Int64; const Context: TJSArrayGenericContext);
 begin
   var NextIndex: Int64 := 0;
 
   for var Element in Sorted do
   begin
+    Context.CountStep();
     TJSArrayLike.SetElement(Target, NextIndex, Element);
     Inc(NextIndex);
   end;
@@ -683,12 +702,14 @@ begin
   const UndefinedEnd = NextIndex + UndefinedCount;
   while NextIndex < UndefinedEnd do
   begin
+    Context.CountStep();
     TJSArrayLike.SetElement(Target, NextIndex, TJSValue.CreateUndefined);
     Inc(NextIndex);
   end;
 
   while NextIndex < Count do
   begin
+    Context.CountStep();
     TJSArrayLike.DeleteElement(Target, NextIndex);
     Inc(NextIndex);
   end;

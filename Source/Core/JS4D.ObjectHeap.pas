@@ -19,6 +19,8 @@ type
     FHeapSlot: Integer;
 
   protected
+    function ArrayLengthLimit: Integer;
+
     procedure ReleaseReferences; virtual; abstract;
     procedure EnumerateHeapReferences(const Visit: TJSHeapVisitor); virtual; abstract;
     function IsReleasedWithEngine: Boolean; virtual;
@@ -28,12 +30,15 @@ type
   public
     constructor Create;
     destructor Destroy; override;
+
+    procedure VisitHeapReferences(const Visit: TJSHeapVisitor);
   end;
 
   TJSHeap = class
   private
     FObjects: TArray<TJSHeapObject>;
     FCount: Integer;
+    FArrayLengthLimit: Integer;
 
     procedure Add(const Item: TJSHeapObject);
     procedure Remove(const Item: TJSHeapObject);
@@ -62,6 +67,8 @@ type
     class function Switch(const Heap: TJSHeap): TJSHeap; static;
 
     procedure ReleaseAll;
+
+    property ArrayLengthLimit: Integer read FArrayLengthLimit write FArrayLengthLimit;
   end;
 
 implementation
@@ -94,6 +101,23 @@ begin
   end;
 
   inherited;
+end;
+
+procedure TJSHeapObject.VisitHeapReferences(const Visit: TJSHeapVisitor);
+begin
+  EnumerateHeapReferences(Visit);
+end;
+
+function TJSHeapObject.ArrayLengthLimit: Integer;
+begin
+  var Heap := FHeap;
+  if not Assigned(Heap) then
+    Heap := CurrentHeap;
+
+  if Assigned(Heap) then
+    Result := Heap.FArrayLengthLimit
+  else
+    Result := 0;
 end;
 
 function TJSHeapObject.IsReleasedWithEngine: Boolean;

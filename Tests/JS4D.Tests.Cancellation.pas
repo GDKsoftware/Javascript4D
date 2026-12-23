@@ -44,6 +44,9 @@ type
     procedure Execute_CancelFromOtherThread_StopsInfiniteLoopQuickly;
 
     [Test]
+    procedure Execute_CancelFromOtherThread_StopsSearchOverLargeArrayLike;
+
+    [Test]
     procedure Execute_CancelBeforeTheFirstRun_StopsThatRun;
 
     [Test]
@@ -76,6 +79,8 @@ const
   NestedScript = 'var nested = 1;';
   EndlessLoopScript = 'while (true) { }';
   SignallingEndlessLoopScript = 'signalStarted(); while (true) { }';
+  // Long enough to outlast the cancel, yet finite when the search would not notice it.
+  SignallingArraySearchScript = 'signalStarted(); Array.prototype.indexOf.call({ length: 200000000 }, 1);';
   CaughtEndlessLoopScript = 'try { while (true) { } } catch (e) { }';
   CancelThenNestLoopScript = 'cancelThenNest(); while (true) { }';
   RecursionDepthName = 'depth';
@@ -201,6 +206,23 @@ begin
     const Elapsed = TThread.GetTickCount64 - Started;
     Assert.IsTrue(Elapsed < MaximumCancelMilliseconds,
       Format('The script must stop within %d ms of the cancel, took %d ms', [MaximumCancelMilliseconds, Elapsed]));
+  finally
+    Canceller.WaitFor;
+    Canceller.Free;
+  end;
+end;
+
+procedure TCancellationTests.Execute_CancelFromOtherThread_StopsSearchOverLargeArrayLike;
+begin
+  const Canceller = StartCancellingThread;
+  try
+    Assert.WillRaise(
+      procedure
+      begin
+        FEngine.Execute(SignallingArraySearchScript);
+      end,
+      EJSExecutionCancelled,
+      'Cancel from another thread must end a search inside a single array method call');
   finally
     Canceller.WaitFor;
     Canceller.Free;

@@ -265,6 +265,19 @@ begin
       Combination.FillSlot(Index, Entry);
       Finish(Kind, Combination, Capability);
     end);
+
+  FInterpreter.HoldClosureValues(Result,
+    procedure(const Visit: TJSValueVisitor)
+    begin
+      Visit(Capability.Promise);
+      Visit(Capability.Resolve);
+      Visit(Capability.Reject);
+
+      for var Slot in Combination.GetSlots do
+      begin
+        Visit(Slot);
+      end;
+    end);
 end;
 
 procedure TJSPromiseCombinators.Finish(const Kind: TJSCombinatorKind; const Combination: IJSCombination;

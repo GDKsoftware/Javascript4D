@@ -83,6 +83,7 @@ uses
   System.StrUtils,
   JS4D.Errors,
   JS4D.ArrayLike,
+  JS4D.BinaryData,
   JS4D.MathFunctions,
   JS4D.ObjectKeys,
   JS4D.ObjectOperations,
@@ -354,9 +355,13 @@ end;
 function TJSJsonWriter.MemberKeys(const Target: IJSObject): TArray<string>;
 begin
   if FHasAllowedKeys then
-    Result := FAllowedKeys.ToArray
-  else
-    Result := TJSObjectKeys.Enumerable(Target);
+  begin
+    Result := FAllowedKeys.ToArray;
+    Exit;
+  end;
+
+  TJSBinaryKeys.EnsureKeyCountWithin(Target, FLimits);
+  Result := TJSObjectKeys.Enumerable(Target);
 end;
 
 procedure TJSJsonWriter.OpenContainer(const Target: IJSObject; const OpenBracket: Char);

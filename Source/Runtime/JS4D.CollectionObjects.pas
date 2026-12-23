@@ -33,13 +33,14 @@ type
     property SourceKind: TJSCollectionKind read GetSourceKind;
   end;
 
-  TJSCollectionObject = class(TJSRegisteredObject, IJSCollection)
+  TJSCollectionObject = class(TJSRegisteredObject, IJSCollection, IJSReferenceHolder)
   private
     FKind: TJSCollectionKind;
     FStore: TJSOrderedStore;
 
     function GetKind: TJSCollectionKind;
     function GetStore: TJSOrderedStore;
+    procedure EnumerateHeldReferences(const Visit: TJSReferenceVisitor);
 
   protected
     procedure ReleaseReferences; override;
@@ -126,6 +127,14 @@ begin
     FStore.DetachNestedObjects(Pending);
 
   inherited DetachNested(Pending);
+end;
+
+// The entries of a WeakMap and a WeakSet are reported as well: a script can still read an
+// entry through its key for as long as that key is reachable.
+procedure TJSCollectionObject.EnumerateHeldReferences(const Visit: TJSReferenceVisitor);
+begin
+  if Assigned(FStore) then
+    FStore.EnumerateObjects(Visit);
 end;
 
 function TJSCollectionObject.GetKind: TJSCollectionKind;

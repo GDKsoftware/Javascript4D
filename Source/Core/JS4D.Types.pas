@@ -273,6 +273,13 @@ type
   TJSValueVisitor = reference to procedure(const Value: TJSValue);
   TJSReferenceVisitor = reference to procedure(const Reference: IInterface);
 
+  // An object whose references to other objects are not all own properties, such as the
+  // entries of a collection or the target of an iterator, reports the others here.
+  IJSReferenceHolder = interface
+    ['{5E0B7C2D-9A41-4F36-8D17-3C6A2B9E4F58}']
+    procedure EnumerateHeldReferences(const Visit: TJSReferenceVisitor);
+  end;
+
   IJSObject = interface
     ['{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}']
     function HasProperty(const Name: TJSPropertyKey): Boolean;
@@ -360,6 +367,8 @@ type
     procedure SetParameters(const Value: TArray<string>);
     function GetBodyNode: TObject;
     procedure SetBodyNode(const Value: TObject);
+    function GetSourceProgram: TObject;
+    procedure SetSourceProgram(const Value: TObject);
     function GetNativeFunction: TNativeFunction;
     function GetIsNative: Boolean;
     function GetIsStrict: Boolean;
@@ -390,10 +399,12 @@ type
     function GetIntrinsicRole: TJSIntrinsicRole;
     procedure SetIntrinsicRole(const Value: TJSIntrinsicRole);
     procedure ReleaseCapturedContext;
+    procedure RetireCode(const Replacement: TNativeFunction);
     function Call(const ThisObj: IJSObject; const Args: TArray<TJSValue>): TJSValue;
     property Name: string read GetName write SetName;
     property Parameters: TArray<string> read GetParameters write SetParameters;
     property BodyNode: TObject read GetBodyNode write SetBodyNode;
+    property SourceProgram: TObject read GetSourceProgram write SetSourceProgram;
     property NativeFunction: TNativeFunction read GetNativeFunction write SetNativeFunction;
     property IsNative: Boolean read GetIsNative;
     property IsStrict: Boolean read GetIsStrict write SetIsStrict;
@@ -648,6 +659,7 @@ type
     FName: string;
     FParameters: TArray<string>;
     FBodyNode: TObject;
+    FSourceProgram: TObject;
     FNativeFunction: TNativeFunction;
     FIsNative: Boolean;
     FIsStrict: Boolean;
@@ -675,6 +687,8 @@ type
     procedure SetParameters(const Value: TArray<string>);
     function GetBodyNode: TObject;
     procedure SetBodyNode(const Value: TObject);
+    function GetSourceProgram: TObject;
+    procedure SetSourceProgram(const Value: TObject);
     function GetNativeFunction: TNativeFunction;
     procedure SetNativeFunction(const Value: TNativeFunction);
     function GetIsNative: Boolean;
@@ -717,10 +731,12 @@ type
     function Call(const ThisObj: IJSObject; const Args: TArray<TJSValue>): TJSValue;
     procedure SetExpectedArgumentCount(const Count: Integer);
     procedure ReleaseCapturedContext;
+    procedure RetireCode(const Replacement: TNativeFunction);
 
     property Name: string read GetName write SetName;
     property Parameters: TArray<string> read GetParameters write SetParameters;
     property BodyNode: TObject read GetBodyNode write SetBodyNode;
+    property SourceProgram: TObject read GetSourceProgram write SetSourceProgram;
     property NativeFunction: TNativeFunction read GetNativeFunction write SetNativeFunction;
     property IsNative: Boolean read GetIsNative;
     property IsStrict: Boolean read GetIsStrict write SetIsStrict;
@@ -2895,6 +2911,14 @@ begin
   FFrame := nil;
 end;
 
+procedure TJSFunctionImpl.RetireCode(const Replacement: TNativeFunction);
+begin
+  FBodyNode       := nil;
+  FSourceProgram  := nil;
+  FIsNative       := True;
+  FNativeFunction := Replacement;
+end;
+
 function TJSFunctionImpl.IsReleasedWithEngine: Boolean;
 begin
   Result := True;
@@ -3016,6 +3040,16 @@ end;
 procedure TJSFunctionImpl.SetBodyNode(const Value: TObject);
 begin
   FBodyNode := Value;
+end;
+
+function TJSFunctionImpl.GetSourceProgram: TObject;
+begin
+  Result := FSourceProgram;
+end;
+
+procedure TJSFunctionImpl.SetSourceProgram(const Value: TObject);
+begin
+  FSourceProgram := Value;
 end;
 
 function TJSFunctionImpl.GetNativeFunction: TNativeFunction;

@@ -89,6 +89,7 @@ type
     class function TryStoreElement(const Target: IJSObject; const Name: TJSPropertyKey; const Value: TJSValue;
                                    const Receiver: TJSValue): Boolean; static;
     class function IsElementKey(const Target: IJSObject; const Name: TJSPropertyKey): Boolean; static;
+    class procedure EnsureKeyCountWithin(const Target: IJSObject; const Limits: TJSLimits); static;
   end;
 
   TJSArrayBufferObject = class(TJSObjectImpl, IJSArrayBuffer)
@@ -123,7 +124,7 @@ type
     constructor Create(const Buffer: IJSArrayBuffer; const ByteOffset: Integer; const ByteLength: Integer);
   end;
 
-  TJSTypedArrayObject = class(TJSObjectImpl, IJSTypedArray, IJSIntegerIndexedKeys)
+  TJSTypedArrayObject = class(TJSObjectImpl, IJSTypedArray, IJSIntegerIndexedKeys, IJSReferenceHolder)
   private
     type
       TKeyClass = (NotNumeric, InvalidIndex, ValidIndex);
@@ -153,6 +154,8 @@ type
     function GetRetainedByteOffset: Integer;
     function GetLength: Integer;
     function GetIsDetached: Boolean;
+    procedure EnumerateHeldReferences(const Visit: TJSReferenceVisitor);
+    procedure ReportOrdinaryProperty(const Name: TJSPropertyKey; const Visit: TJSReferenceVisitor);
 
   protected
     function LookupOwn(const Name: TJSPropertyKey; out Descriptor: TJSPropertyDescriptor): TJSOwnLookup; override;
@@ -377,6 +380,13 @@ begin
   var TypedArray: IJSTypedArray;
 
   Result := (Supports(Target, IJSTypedArray, TypedArray) and TypedArray.IsElementKey(Name));
+end;
+
+class procedure TJSBinaryKeys.EnsureKeyCountWithin(const Target: IJSObject; const Limits: TJSLimits);
+begin
+  var TypedArray: IJSTypedArray;
+  if Supports(Target, IJSTypedArray, TypedArray) then
+    Limits.EnsureArrayLength(TypedArray.Length);
 end;
 
 { TJSArrayBufferObject }
@@ -712,6 +722,34 @@ begin
   end;
 
   Result := (KeyClass <> TKeyClass.ValidIndex);
+end;
+
+// Reports the properties that are not elements, without listing a key for every element.
+procedure TJSTypedArrayObject.EnumerateHeldReferences(const Visit: TJSReferenceVisitor);
+begin
+  for var Name in inherited GetOwnPropertyNames do
+  begin
+    ReportOrdinaryProperty(Name, Visit);
+  end;
+
+  for var SymbolKey in GetOwnSymbolKeysInCreationOrder do
+  begin
+    ReportOrdinaryProperty(SymbolKey, Visit);
+  end;
+end;
+
+procedure TJSTypedArrayObject.ReportOrdinaryProperty(const Name: TJSPropertyKey; const Visit: TJSReferenceVisitor);
+begin
+  const Descriptor = inherited GetOwnPropertyDescriptor(Name);
+
+  if Descriptor.Value.IsObject then
+    Visit(Descriptor.Value.ToObject);
+
+  if Descriptor.Getter.IsObject then
+    Visit(Descriptor.Getter.ToObject);
+
+  if Descriptor.Setter.IsObject then
+    Visit(Descriptor.Setter.ToObject);
 end;
 
 function TJSTypedArrayObject.GetOwnPropertyNames: TArray<string>;

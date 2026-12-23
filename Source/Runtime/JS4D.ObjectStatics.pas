@@ -92,6 +92,7 @@ implementation
 
 uses
   JS4D.ArrayLike,
+  JS4D.BinaryData,
   JS4D.Errors,
   JS4D.ObjectOperations,
   JS4D.PropertyDescriptors;
@@ -224,6 +225,8 @@ end;
 
 procedure TJSObjectStatics.CopyEnumerableOwn(const Source: IJSObject; const Target: IJSObject);
 begin
+  TJSBinaryKeys.EnsureKeyCountWithin(Source, FInterpreter.Limits);
+
   for var Name in TJSObjectOperations.OwnKeys(Source) do
   begin
     if IsEnumerableOwn(Source, Name) then
@@ -238,6 +241,8 @@ function TJSObjectStatics.Keys(const This: IJSObject; const Args: TArray<TJSValu
 begin
   const Source = CoerceFirstArgument(Args);
   const Names = CreateResultArray;
+
+  TJSBinaryKeys.EnsureKeyCountWithin(Source, FInterpreter.Limits);
 
   for var Name in Source.GetOwnPropertyNames do
   begin
@@ -256,6 +261,8 @@ begin
   const Source = CoerceFirstArgument(Args);
   const Collected = CreateResultArray;
 
+  TJSBinaryKeys.EnsureKeyCountWithin(Source, FInterpreter.Limits);
+
   for var Name in Source.GetOwnPropertyNames do
   begin
     if IsEnumerableOwn(Source, Name) then
@@ -272,6 +279,8 @@ function TJSObjectStatics.Entries(const This: IJSObject; const Args: TArray<TJSV
 begin
   const Source = CoerceFirstArgument(Args);
   const Collected = CreateResultArray;
+
+  TJSBinaryKeys.EnsureKeyCountWithin(Source, FInterpreter.Limits);
 
   for var Name in Source.GetOwnPropertyNames do
   begin
@@ -320,7 +329,7 @@ begin
 
   const Properties = TJSArrayLike.Argument(Args, 1);
   if not Properties.IsUndefined then
-    TJSPropertyDescriptors.DefineAll(Created, Properties, FInterpreter.Limits);
+    TJSPropertyDescriptors.DefineAll(Created, Properties);
 
   Result := TJSValue.CreateObject(Created);
 end;
@@ -330,7 +339,7 @@ begin
   const Target = RequireObjectArgument(Args);
   const Properties = TJSArrayLike.Argument(Args, 1);
 
-  TJSPropertyDescriptors.DefineAll(Target, Properties, FInterpreter.Limits);
+  TJSPropertyDescriptors.DefineAll(Target, Properties);
 
   Result := Args[0];
 end;
@@ -342,7 +351,7 @@ begin
   const Description = TJSArrayLike.Argument(Args, 2);
 
   const Definition = TJSPropertyDescriptors.ToDefinition(Description);
-  TJSPropertyDescriptors.Define(Target, Name, Definition, FInterpreter.Limits);
+  TJSPropertyDescriptors.Define(Target, Name, Definition);
 
   Result := Args[0];
 end;
@@ -362,6 +371,8 @@ function TJSObjectStatics.GetOwnPropertyNames(const This: IJSObject; const Args:
 begin
   const Source = CoerceFirstArgument(Args);
   const Names = CreateResultArray;
+
+  TJSBinaryKeys.EnsureKeyCountWithin(Source, FInterpreter.Limits);
 
   for var Name in Source.GetOwnPropertyNames do
   begin
@@ -405,6 +416,8 @@ begin
 
   const Descriptors: IJSObject = TJSObject.Create;
   Descriptors.Prototype := FInterpreter.ObjectPrototype;
+
+  TJSBinaryKeys.EnsureKeyCountWithin(Source, FInterpreter.Limits);
 
   for var Name in TJSObjectOperations.OwnKeys(Source) do
   begin
