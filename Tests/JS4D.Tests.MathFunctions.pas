@@ -5,12 +5,18 @@ unit JS4D.Tests.MathFunctions;
 interface
 
 uses
+  System.Math,
   DUnitX.TestFramework,
   JS4D.Tests.Support;
 
 type
   [TestFixture]
   TMathFunctionsTests = class(TJSEngineTestCase)
+  private
+    const
+      // The exceptions that stay masked where a program enables floating-point exceptions.
+      QUIET_EXCEPTIONS = [exPrecision, exUnderflow, exDenormalized];
+
   public
     [Test]
     [TestCase('CeilNegativeZero', '1 / Math.ceil(-0)#-Infinity', '#')]
@@ -184,14 +190,158 @@ type
     [TestCase('FromCodePointSurrogate', 'String.fromCodePoint(0xD800).charCodeAt(0)#55296', '#')]
     [TestCase('FromCodePointSupplementary', 'String.fromCodePoint(0x1F600).length#2', '#')]
     [TestCase('ArrayLengthOfInfinity', '(function () { try { new Array(Infinity); return "no error"; } catch (e) { return e instanceof RangeError; } })()#true', '#')]
+    [TestCase('SinOfOne', 'Math.sin(1)#0.8414709848078965', '#')]
+    [TestCase('SinOfHalf', 'Math.sin(0.5)#0.479425538604203', '#')]
+    [TestCase('SinOfHundred', 'Math.sin(100)#-0.5063656411097588', '#')]
+    [TestCase('SinOfPi', 'Math.sin(Math.PI)#1.2246467991473532e-16', '#')]
+    [TestCase('SinOfHalfPi', 'Math.sin(Math.PI / 2)#1', '#')]
+    [TestCase('SinOfLargeValue', 'Math.sin(1e22)#-0.8522008497671888', '#')]
+    [TestCase('SinOfLargestValue', 'Math.sin(Number.MAX_VALUE)#0.004961954789184062', '#')]
+    [TestCase('SinOfNegativeLargeValue', 'Math.sin(-1e22)#0.8522008497671888', '#')]
+    [TestCase('SinOfSmallValue', 'Math.sin(1e-10)#1e-10', '#')]
+    [TestCase('SinOfNaN', 'Math.sin(NaN)#NaN', '#')]
+    [TestCase('CosOfOne', 'Math.cos(1)#0.5403023058681398', '#')]
+    [TestCase('CosOfHalf', 'Math.cos(0.5)#0.8775825618903728', '#')]
+    [TestCase('CosOfHundred', 'Math.cos(100)#0.8623188722876839', '#')]
+    [TestCase('CosOfPi', 'Math.cos(Math.PI)#-1', '#')]
+    [TestCase('CosOfHalfPi', 'Math.cos(Math.PI / 2)#6.123233995736766e-17', '#')]
+    [TestCase('CosOfLargeValue', 'Math.cos(1e22)#0.523214785395139', '#')]
+    [TestCase('CosOfLargestValue', 'Math.cos(Number.MAX_VALUE)#-0.9999876894265599', '#')]
+    [TestCase('CosOfNegativeValue', 'Math.cos(-1)#0.5403023058681398', '#')]
+    [TestCase('CosOfZero', 'Math.cos(0)#1', '#')]
+    [TestCase('CosOfInfinity', 'Math.cos(Infinity)#NaN', '#')]
+    [TestCase('TanOfOne', 'Math.tan(1)#1.5574077246549023', '#')]
+    [TestCase('TanOfHalf', 'Math.tan(0.5)#0.5463024898437905', '#')]
+    [TestCase('TanOfHundred', 'Math.tan(100)#-0.5872139151569291', '#')]
+    [TestCase('TanOfPi', 'Math.tan(Math.PI)#-1.2246467991473532e-16', '#')]
+    [TestCase('TanOfHalfPi', 'Math.tan(Math.PI / 2)#16331239353195370', '#')]
+    [TestCase('TanOfQuarterPi', 'Math.tan(Math.PI / 4)#0.9999999999999999', '#')]
+    [TestCase('TanOfLargeValue', 'Math.tan(1e22)#-1.628778225606899', '#')]
+    [TestCase('TanOfLargestValue', 'Math.tan(Number.MAX_VALUE)#-0.004962015874444895', '#')]
+    [TestCase('TanOfNegativeValue', 'Math.tan(-1)#-1.5574077246549023', '#')]
+    [TestCase('AsinOfHalf', 'Math.asin(0.5)#0.5235987755982989', '#')]
+    [TestCase('AsinOfOne', 'Math.asin(1)#1.5707963267948966', '#')]
+    [TestCase('AsinOfMinusOne', 'Math.asin(-1)#-1.5707963267948966', '#')]
+    [TestCase('AsinNearOne', 'Math.asin(0.99)#1.4292568534704693', '#')]
+    [TestCase('AsinOfNegative', 'Math.asin(-0.75)#-0.848062078981481', '#')]
+    [TestCase('AsinAboveOne', 'Math.asin(1.0000000000000002)#NaN', '#')]
+    [TestCase('AsinOfNegativeZero', '1 / Math.asin(-0)#-Infinity', '#')]
+    [TestCase('AcosOfHalf', 'Math.acos(0.5)#1.0471975511965979', '#')]
+    [TestCase('AcosOfOne', 'Math.acos(1)#0', '#')]
+    [TestCase('AcosOfMinusOne', 'Math.acos(-1) === Math.PI#true', '#')]
+    [TestCase('AcosOfZero', 'Math.acos(0)#1.5707963267948966', '#')]
+    [TestCase('AcosOfNegative', 'Math.acos(-0.75)#2.4188584057763776', '#')]
+    [TestCase('AcosNearOne', 'Math.acos(0.99)#0.1415394733244273', '#')]
+    [TestCase('AcosBelowMinusOne', 'Math.acos(-1.0000000000000002)#NaN', '#')]
+    [TestCase('AtanOfOne', 'Math.atan(1)#0.7853981633974483', '#')]
+    [TestCase('AtanOfHalf', 'Math.atan(0.5)#0.4636476090008061', '#')]
+    [TestCase('AtanOfTwo', 'Math.atan(2)#1.1071487177940904', '#')]
+    [TestCase('AtanOfTen', 'Math.atan(10)#1.4711276743037347', '#')]
+    [TestCase('AtanOfNegative', 'Math.atan(-1.5)#-0.982793723247329', '#')]
+    [TestCase('AtanOfInfinity', 'Math.atan(Infinity)#1.5707963267948966', '#')]
+    [TestCase('AtanOfNegativeInfinity', 'Math.atan(-Infinity)#-1.5707963267948966', '#')]
+    [TestCase('AtanOfHugeValue', 'Math.atan(1e300)#1.5707963267948966', '#')]
+    [TestCase('AtanOfNegativeZero', '1 / Math.atan(-0)#-Infinity', '#')]
+    [TestCase('AtanOfNaN', 'Math.atan(NaN)#NaN', '#')]
+    [TestCase('Atan2OfEqualValues', 'Math.atan2(1, 1)#0.7853981633974483', '#')]
+    [TestCase('Atan2InSecondQuadrant', 'Math.atan2(1, -1)#2.356194490192345', '#')]
+    [TestCase('Atan2InThirdQuadrant', 'Math.atan2(-1, -1)#-2.356194490192345', '#')]
+    [TestCase('Atan2InFourthQuadrant', 'Math.atan2(-3, 4)#-0.6435011087932844', '#')]
+    [TestCase('Atan2OfOneAndTwo', 'Math.atan2(1, 2)#0.4636476090008061', '#')]
+    [TestCase('Atan2OfZeroAndNegative', 'Math.atan2(0, -1) === Math.PI#true', '#')]
+    [TestCase('Atan2OfNegativeZeroAndNegative', 'Math.atan2(-0, -1) === -Math.PI#true', '#')]
+    [TestCase('Atan2OfZeroAndNegativeZero', 'Math.atan2(0, -0) === Math.PI#true', '#')]
+    [TestCase('Atan2OfNegativeZeroAndZero', '1 / Math.atan2(-0, 0)#-Infinity', '#')]
+    [TestCase('Atan2OfZeros', '1 / Math.atan2(0, 0)#Infinity', '#')]
+    [TestCase('Atan2OfPositiveAndZero', 'Math.atan2(1, 0)#1.5707963267948966', '#')]
+    [TestCase('Atan2OfNegativeAndZero', 'Math.atan2(-1, -0)#-1.5707963267948966', '#')]
+    [TestCase('Atan2OfInfinities', 'Math.atan2(Infinity, Infinity)#0.7853981633974483', '#')]
+    [TestCase('Atan2OfInfinityAndNegativeInfinity', 'Math.atan2(Infinity, -Infinity)#2.356194490192345', '#')]
+    [TestCase('Atan2OfInfinityAndFinite', 'Math.atan2(-Infinity, 5)#-1.5707963267948966', '#')]
+    [TestCase('Atan2OfFiniteAndNegativeInfinity', 'Math.atan2(1, -Infinity) === Math.PI#true', '#')]
+    [TestCase('Atan2OfNegativeAndInfinity', '1 / Math.atan2(-1, Infinity)#-Infinity', '#')]
+    [TestCase('Atan2OfTinyQuotient', 'Math.atan2(1e-310, 1e10)#1e-320', '#')]
+    [TestCase('Atan2OfVanishingQuotient', 'Math.atan2(5e-324, 1e308)#0', '#')]
+    [TestCase('Atan2OfFarLargerFirstValue', 'Math.atan2(1e300, 1e-300)#1.5707963267948966', '#')]
+    [TestCase('Atan2WithNaN', 'Math.atan2(NaN, 1)#NaN', '#')]
+    [TestCase('PowSquareRoot', 'Math.pow(2, 0.5) === Math.SQRT2#true', '#')]
+    [TestCase('PowCubeRoot', 'Math.pow(8, 1 / 3)#2', '#')]
+    [TestCase('PowOfFraction', 'Math.pow(1.1, 10)#2.5937424601000023', '#')]
+    [TestCase('PowOfTenth', 'Math.pow(0.1, 3)#0.0010000000000000002', '#')]
+    [TestCase('PowNegativeExponent', 'Math.pow(10, -2)#0.01', '#')]
+    [TestCase('PowReciprocal', 'Math.pow(7, -1)#0.14285714285714285', '#')]
+    [TestCase('PowOfTenExact', 'Math.pow(10, 22)#1e+22', '#')]
+    [TestCase('PowOfTenLarge', 'Math.pow(10, 308)#1e+308', '#')]
+    [TestCase('PowOfTenSmall', 'Math.pow(10, -308)#1e-308', '#')]
+    [TestCase('PowNegativeBaseOddExponent', 'Math.pow(-2, 3)#-8', '#')]
+    [TestCase('PowNegativeBaseEvenExponent', 'Math.pow(-2, 4)#16', '#')]
+    [TestCase('PowNegativeBaseNegativeExponent', 'Math.pow(-2, -3)#-0.125', '#')]
+    [TestCase('PowNegativeBaseFraction', 'Math.pow(-8, 1 / 3)#NaN', '#')]
+    [TestCase('PowNegativeBaseHugeEvenExponent', 'Math.pow(-1.5, 9007199254740992)#Infinity', '#')]
+    [TestCase('PowNegativeBaseLargeOddExponent', 'Math.pow(-1.5, 4503599627370497)#-Infinity', '#')]
+    [TestCase('PowSmallestValue', 'Math.pow(2, -1074)#5e-324', '#')]
+    [TestCase('PowBelowSmallestValue', 'Math.pow(2, -1075)#0', '#')]
+    [TestCase('PowSubnormalResult', 'Math.pow(2, -1050.5)#5.8612406e-317', '#')]
+    [TestCase('PowLargestPowerOfTwo', 'Math.pow(2, 1023)#8.98846567431158e+307', '#')]
+    [TestCase('PowOverflow', 'Math.pow(2, 1024)#Infinity', '#')]
+    [TestCase('PowNegativeUnderflowKeepsSign', '1 / Math.pow(-0.5, 1075)#-Infinity', '#')]
+    [TestCase('PowReciprocalOfSubnormal', 'Math.pow(5e-324, -1)#Infinity', '#')]
+    [TestCase('PowReciprocalOfLargestValue', 'Math.pow(Number.MAX_VALUE, -1)#5.562684646268003e-309', '#')]
+    [TestCase('PowSquareOfTinyValue', 'Math.pow(1.5e-160, 2)#2.25e-320', '#')]
+    [TestCase('PowSquareUnderflow', 'Math.pow(1e-170, 2)#0', '#')]
+    [TestCase('PowSquareOverflow', 'Math.pow(1e160, 2)#Infinity', '#')]
+    [TestCase('PowBaseNextToOne', 'Math.pow(1.0000001, 1e9)#2.6881038582144647e+43', '#')]
+    [TestCase('PowBaseJustBelowOneWithHugeExponent', 'Math.pow(0.9999999, 3000000000)#5.148123812906238e-131', '#')]
+    [TestCase('PowOneToNaN', 'Math.pow(1, NaN)#NaN', '#')]
+    [TestCase('PowOneToNegativeInfinity', 'Math.pow(1, -Infinity)#NaN', '#')]
+    [TestCase('PowMinusOneToInfinity', 'Math.pow(-1, Infinity)#NaN', '#')]
+    [TestCase('PowMinusOneToNegativeInfinity', 'Math.pow(-1, -Infinity)#NaN', '#')]
+    [TestCase('PowNaNToNegativeZero', 'Math.pow(NaN, -0)#1', '#')]
+    [TestCase('PowZeroToInfinity', 'Math.pow(0, Infinity)#0', '#')]
+    [TestCase('PowInfinityToHalf', 'Math.pow(Infinity, 0.5)#Infinity', '#')]
+    [TestCase('PowNegativeZeroToHalf', '1 / Math.pow(-0, 0.5)#Infinity', '#')]
+    [TestCase('ExponentOperatorSquareRoot', '2 ** 0.5 === Math.SQRT2#true', '#')]
+    [TestCase('ExponentOperatorFraction', '1.1 ** 10#2.5937424601000023', '#')]
+    [TestCase('ExponentOperatorNegativeBase', '(-2) ** 3#-8', '#')]
+    [TestCase('ExponentOperatorIsRightAssociative', '2 ** 3 ** 2#512', '#')]
+    [TestCase('ExponentOperatorOneToInfinity', '1 ** Infinity#NaN', '#')]
+    [TestCase('ExponentAssignment', '(function () { var x = 1.5; x **= 2.5; return x; })()#2.7556759606310752', '#')]
+    [TestCase('SqrtOfNegativeSubnormal', 'Math.sqrt(-5e-324)#NaN', '#')]
+    [TestCase('SqrtOfNegativeInfinity', 'Math.sqrt(-Infinity)#NaN', '#')]
+    [TestCase('SqrtOfNaN', 'Math.sqrt(NaN)#NaN', '#')]
+    [TestCase('SqrtOfInfinity', 'Math.sqrt(Infinity)#Infinity', '#')]
+    [TestCase('SqrtOfSubnormal', 'Math.sqrt(5e-324)#2.2227587494850775e-162', '#')]
     procedure Function_Expression_ReturnsExpectedText(const Expression, Expected: string);
     {$IFDEF CPUX86}
     [Test]
     procedure Sinh_OnWin32_LeavesFloatingPointControlWordUnchanged;
+    [Test]
+    procedure Pow_OnWin32_LeavesFloatingPointControlWordUnchanged;
     {$ENDIF}
+    [Test]
+    procedure Sqrt_OfNegativeWithFloatingPointExceptionsEnabled_ReturnsNaN;
+    [Test]
+    procedure Sqrt_OfNaNWithFloatingPointExceptionsEnabled_ReturnsNaN;
+    [Test]
+    procedure Pow_OverflowWithFloatingPointExceptionsEnabled_ReturnsInfinity;
+    [Test]
+    procedure Pow_ZeroToNegativeWithFloatingPointExceptionsEnabled_ReturnsInfinity;
+    [Test]
+    procedure Pow_NegativeBaseToFractionWithFloatingPointExceptionsEnabled_ReturnsNaN;
+    [Test]
+    procedure Sin_OfInfinityWithFloatingPointExceptionsEnabled_ReturnsNaN;
+    [Test]
+    procedure Asin_OutsideDomainWithFloatingPointExceptionsEnabled_ReturnsNaN;
+    [Test]
+    procedure Atan2_OfNaNWithFloatingPointExceptionsEnabled_ReturnsNaN;
   end;
 
 implementation
+
+uses
+  JS4D.StrictMath,
+  JS4D.StrictPower,
+  JS4D.StrictTrigonometry;
 
 procedure TMathFunctionsTests.Function_Expression_ReturnsExpectedText(const Expression, Expected: string);
 begin
@@ -211,6 +361,120 @@ begin
   Assert.AreEqual('1.1752011936438014', Actual);
   Assert.AreEqual(ControlWordBefore, ControlWordAfter);
 end;
+procedure TMathFunctionsTests.Pow_OnWin32_LeavesFloatingPointControlWordUnchanged;
+begin
+  const ControlWordBefore = Get8087CW;
+
+  const Actual = TextOf('Math.pow(1.1, 10)');
+
+  const ControlWordAfter = Get8087CW;
+  Assert.AreEqual('2.5937424601000023', Actual);
+  Assert.AreEqual(ControlWordBefore, ControlWordAfter);
+end;
 {$ENDIF}
+
+procedure TMathFunctionsTests.Sqrt_OfNegativeWithFloatingPointExceptionsEnabled_ReturnsNaN;
+begin
+  var Actual: Double;
+  const SavedMask = SetExceptionMask(QUIET_EXCEPTIONS);
+  try
+    Actual := TJSStrictMath.Sqrt(-4);
+  finally
+    SetExceptionMask(SavedMask);
+  end;
+
+  Assert.IsTrue(IsNan(Actual));
+end;
+
+procedure TMathFunctionsTests.Sqrt_OfNaNWithFloatingPointExceptionsEnabled_ReturnsNaN;
+begin
+  var Actual: Double;
+  const SavedMask = SetExceptionMask(QUIET_EXCEPTIONS);
+  try
+    Actual := TJSStrictMath.Sqrt(NaN);
+  finally
+    SetExceptionMask(SavedMask);
+  end;
+
+  Assert.IsTrue(IsNan(Actual));
+end;
+
+procedure TMathFunctionsTests.Pow_OverflowWithFloatingPointExceptionsEnabled_ReturnsInfinity;
+begin
+  var Actual: Double;
+  const SavedMask = SetExceptionMask(QUIET_EXCEPTIONS);
+  try
+    Actual := TJSStrictPower.Power(10, 400);
+  finally
+    SetExceptionMask(SavedMask);
+  end;
+
+  Assert.IsTrue(IsInfinite(Actual));
+end;
+
+procedure TMathFunctionsTests.Pow_ZeroToNegativeWithFloatingPointExceptionsEnabled_ReturnsInfinity;
+begin
+  var Actual: Double;
+  const SavedMask = SetExceptionMask(QUIET_EXCEPTIONS);
+  try
+    Actual := TJSStrictPower.Power(0, -1);
+  finally
+    SetExceptionMask(SavedMask);
+  end;
+
+  Assert.IsTrue(IsInfinite(Actual));
+end;
+
+procedure TMathFunctionsTests.Pow_NegativeBaseToFractionWithFloatingPointExceptionsEnabled_ReturnsNaN;
+begin
+  var Actual: Double;
+  const SavedMask = SetExceptionMask(QUIET_EXCEPTIONS);
+  try
+    Actual := TJSStrictPower.Power(-8, 0.5);
+  finally
+    SetExceptionMask(SavedMask);
+  end;
+
+  Assert.IsTrue(IsNan(Actual));
+end;
+
+procedure TMathFunctionsTests.Sin_OfInfinityWithFloatingPointExceptionsEnabled_ReturnsNaN;
+begin
+  var Actual: Double;
+  const SavedMask = SetExceptionMask(QUIET_EXCEPTIONS);
+  try
+    Actual := TJSStrictTrigonometry.Sin(Infinity);
+  finally
+    SetExceptionMask(SavedMask);
+  end;
+
+  Assert.IsTrue(IsNan(Actual));
+end;
+
+procedure TMathFunctionsTests.Asin_OutsideDomainWithFloatingPointExceptionsEnabled_ReturnsNaN;
+begin
+  var Actual: Double;
+  const SavedMask = SetExceptionMask(QUIET_EXCEPTIONS);
+  try
+    Actual := TJSStrictTrigonometry.Asin(2);
+  finally
+    SetExceptionMask(SavedMask);
+  end;
+
+  Assert.IsTrue(IsNan(Actual));
+end;
+
+procedure TMathFunctionsTests.Atan2_OfNaNWithFloatingPointExceptionsEnabled_ReturnsNaN;
+begin
+  var Actual: Double;
+  const SavedMask = SetExceptionMask(QUIET_EXCEPTIONS);
+  try
+    Actual := TJSStrictTrigonometry.Atan2(NaN, 1);
+  finally
+    SetExceptionMask(SavedMask);
+  end;
+
+  Assert.IsTrue(IsNan(Actual));
+end;
 
 end.

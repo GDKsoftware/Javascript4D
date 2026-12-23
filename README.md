@@ -240,7 +240,7 @@ All the interrupting exceptions (the two above and the limit exceptions) derive 
 
 **Math**
 - All standard Math functions (`abs`, `floor`, `ceil`, `round`, `sqrt`, `pow`, `min`, `max`, `random`, `sin`, `cos`, `tan`, etc.)
-- `exp`, `expm1`, `log`, `log1p`, `log2`, `log10`, `sqrt`, `cbrt`, `hypot`, `sinh`, `cosh`, `tanh`, `asinh`, `acosh` and `atanh` are computed in double precision and return the same bits on Win32, Win64 and Linux64. `pow`, the `**` operator, `sin`, `cos`, `tan`, `asin`, `acos`, `atan` and `atan2` call the Delphi RTL, so their last digits can differ between platforms
+- `exp`, `expm1`, `log`, `log1p`, `log2`, `log10`, `pow`, the `**` operator, `sqrt`, `cbrt`, `hypot`, the trigonometric functions (`sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`) and the hyperbolic functions (`sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh`) are computed in double precision and return the same bits on Win32, Win64 and Linux64
 
 **Global Functions**
 - `parseInt`, `parseFloat`
