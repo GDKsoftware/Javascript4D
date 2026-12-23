@@ -13,11 +13,7 @@ type
     const
       TWO_POW52 = 4503599627370496.0;
       TWO_POW53 = 9007199254740992.0;
-      TWO_POW28 = 268435456.0;
       LARGEST_SINGLE_BOUNDARY = 3.4028235677973366e+38;
-      LARGEST_EXPONENT_FOR_EXP = 709.782712893384;
-      LARGEST_EXPONENT_FOR_COSH = 710.4758600739439;
-      LARGEST_EXPONENT_FOR_TANH = 20.0;
       SMALLEST_NORMAL_SINGLE = 1.1754943508222875e-38;
       SMALLEST_SINGLE_STEP = 1.401298464324817e-45;
       DROPPED_MANTISSA_BITS = MANTISSA_BITS - SINGLE_MANTISSA_BITS;
@@ -28,13 +24,9 @@ type
     class function IsNaNOrZero(const Value: Double): Boolean; static;
     class function IsNaNInfiniteOrZero(const Value: Double): Boolean; static;
     class function WithSignOf(const Magnitude, SignSource: Double): Double; static;
-    class function LogInBase(const Value: Double; const Base: Integer): Double; static;
-    class function ScaledRoot(const Values: TArray<Double>; const Largest: Double): Double; static;
     class function ZeroPower(const Base, Exponent: Double): Double; static;
     class function InfinitePower(const Base, Exponent: Double): Double; static;
     class function InfiniteBasePower(const Base, Exponent: Double): Double; static;
-    class function SnapToWholePower(const Logarithm, Base, Argument: Double): Double; static;
-    class function LogOfLargeValue(const Value: Double): Double; static;
     class function RoundToNormalSingle(const Value: Double): Double; static;
     class function RoundToSubnormalSingle(const Value: Double): Double; static;
 
@@ -85,6 +77,7 @@ implementation
 
 uses
   JS4D.Types,
+  JS4D.StrictMath,
   System.SysUtils,
   System.Math;
 
@@ -144,26 +137,6 @@ begin
     Result := -Magnitude
   else
     Result := Magnitude;
-end;
-
-class function TJSMathFunctions.LogInBase(const Value: Double; const Base: Integer): Double;
-begin
-  const IsBelowDomain = (IsNaN(Value) or (Value < 0));
-  if IsBelowDomain then
-    Exit(NaN);
-
-  const IsZero = (Value = 0);
-  if IsZero then
-    Exit(NegInfinity);
-
-  if IsInfinite(Value) then
-    Exit(Value);
-
-  const NaturalLog = Ln(Value);
-  const BaseLog = Ln(Base);
-  const Logarithm = NaturalLog / BaseLog;
-
-  Result := SnapToWholePower(Logarithm, Base, Value);
 end;
 
 class function TJSMathFunctions.JsFloor(const Value: Double): Double;
@@ -278,20 +251,12 @@ end;
 
 class function TJSMathFunctions.Exponential(const Value: Double): Double;
 begin
-  Result := System.Exp(Value);
+  Result := TJSStrictMath.Exp(Value);
 end;
 
 class function TJSMathFunctions.NaturalLogarithm(const Value: Double): Double;
 begin
-  const IsZero = (Value = 0);
-  if IsZero then
-    Exit(NegInfinity);
-
-  const IsNegative = (Value < 0);
-  if IsNegative then
-    Exit(NaN);
-
-  Result := System.Ln(Value);
+  Result := TJSStrictMath.Log(Value);
 end;
 
 class function TJSMathFunctions.SquareRoot(const Value: Double): Double;
@@ -300,7 +265,7 @@ begin
   if IsNegative then
     Exit(NaN);
 
-  Result := System.Sqrt(Value);
+  Result := TJSStrictMath.Sqrt(Value);
 end;
 
 class function TJSMathFunctions.JsTan(const Value: Double): Double;
@@ -438,215 +403,59 @@ begin
   Result := System.Math.Power(Base, Exponent);
 end;
 
-class function TJSMathFunctions.SnapToWholePower(const Logarithm, Base, Argument: Double): Double;
-begin
-  const Nearest = System.Round(Logarithm);
-  const IsWholePower = (System.Math.Power(Base, Nearest) = Argument);
-  if IsWholePower then
-    Exit(Nearest);
-
-  Result := Logarithm;
-end;
-
-class function TJSMathFunctions.LogOfLargeValue(const Value: Double): Double;
-begin
-  Result := Ln(Value) + Ln(2);
-end;
-
 class function TJSMathFunctions.Cbrt(const Value: Double): Double;
 begin
-  if IsNaNInfiniteOrZero(Value) then
-    Exit(Value);
-
-  const Magnitude = Abs(Value);
-  const Estimate = System.Math.Power(Magnitude, 1 / 3);
-  const Root = Estimate - ((Estimate * Estimate * Estimate) - Magnitude) / (3 * Estimate * Estimate);
-
-  Result := WithSignOf(Root, Value);
+  Result := TJSStrictMath.Cbrt(Value);
 end;
 
 class function TJSMathFunctions.Log2(const Value: Double): Double;
 begin
-  Result := LogInBase(Value, 2);
+  Result := TJSStrictMath.Log2(Value);
 end;
 
 class function TJSMathFunctions.Log10(const Value: Double): Double;
 begin
-  Result := LogInBase(Value, 10);
+  Result := TJSStrictMath.Log10(Value);
 end;
 
 class function TJSMathFunctions.Log1p(const Value: Double): Double;
 begin
-  const IsUnchanged = (IsNaN(Value) or (Value = 0) or (Value = Infinity));
-  if IsUnchanged then
-    Exit(Value);
-
-  const IsBelowDomain = (Value < -1);
-  if IsBelowDomain then
-    Exit(NaN);
-
-  const IsMinusOne = (Value = -1);
-  if IsMinusOne then
-    Exit(NegInfinity);
-
-  const ShiftedValue = 1 + Value;
-  const IsShiftLost = (ShiftedValue = 1);
-  if IsShiftLost then
-    Exit(Value);
-
-  Result := Ln(ShiftedValue) * Value / (ShiftedValue - 1);
+  Result := TJSStrictMath.Log1p(Value);
 end;
 
 class function TJSMathFunctions.Expm1(const Value: Double): Double;
 begin
-  const IsUnchanged = (IsNaN(Value) or (Value = 0) or (Value = Infinity));
-  if IsUnchanged then
-    Exit(Value);
-
-  const IsNegativeInfinity = (Value = NegInfinity);
-  if IsNegativeInfinity then
-    Exit(-1);
-
-  const Overflows = (Value > LARGEST_EXPONENT_FOR_EXP);
-  if Overflows then
-    Exit(Infinity);
-
-  const Exponential = Exp(Value);
-  const IsExponentialLost = (Exponential = 1);
-  if IsExponentialLost then
-    Exit(Value);
-
-  const Decrement = Exponential - 1;
-  const IsMinusOne = (Decrement = -1);
-  if IsMinusOne then
-    Exit(-1);
-
-  Result := Decrement * Value / Ln(Exponential);
+  Result := TJSStrictMath.Expm1(Value);
 end;
 
 class function TJSMathFunctions.Sinh(const Value: Double): Double;
 begin
-  if IsNaNInfiniteOrZero(Value) then
-    Exit(Value);
-
-  const Magnitude = Abs(Value);
-  const Overflows = (Magnitude > LARGEST_EXPONENT_FOR_COSH);
-  if Overflows then
-  begin
-    Result := WithSignOf(Infinity, Value);
-    Exit;
-  end;
-
-  const Growth = Expm1(Magnitude);
-  const Half = (Growth + Growth / (Growth + 1)) / 2;
-
-  Result := WithSignOf(Half, Value);
+  Result := TJSStrictMath.Sinh(Value);
 end;
 
 class function TJSMathFunctions.Cosh(const Value: Double): Double;
 begin
-  if IsNaN(Value) then
-    Exit(Value);
-
-  const Magnitude = Abs(Value);
-  const Overflows = (Magnitude > LARGEST_EXPONENT_FOR_COSH);
-  if Overflows then
-    Exit(Infinity);
-
-  const IsLarge = (Magnitude > LARGEST_EXPONENT_FOR_TANH);
-  if IsLarge then
-  begin
-    const HalfRoot = Exp(Magnitude / 2);
-
-    Exit(HalfRoot / 2 * HalfRoot);
-  end;
-
-  Result := (Exp(Magnitude) + Exp(-Magnitude)) / 2;
+  Result := TJSStrictMath.Cosh(Value);
 end;
 
 class function TJSMathFunctions.Tanh(const Value: Double): Double;
 begin
-  if IsNaNOrZero(Value) then
-    Exit(Value);
-
-  const Magnitude = Abs(Value);
-  var Ratio: Double := 1;
-  const IsBelowSaturation = (Magnitude <= LARGEST_EXPONENT_FOR_TANH);
-  if IsBelowSaturation then
-  begin
-    const Growth = Expm1(2 * Magnitude);
-    Ratio := Growth / (Growth + 2);
-  end;
-
-  Result := WithSignOf(Ratio, Value);
+  Result := TJSStrictMath.Tanh(Value);
 end;
 
 class function TJSMathFunctions.Asinh(const Value: Double): Double;
 begin
-  if IsNaNInfiniteOrZero(Value) then
-    Exit(Value);
-
-  const Magnitude = Abs(Value);
-  const Square = Magnitude * Magnitude;
-
-  var Area: Double;
-  const IsLarge = (Magnitude > TWO_POW28);
-  if IsLarge then
-  begin
-    Area := LogOfLargeValue(Magnitude);
-  end
-  else
-  begin
-    const RootOfSquare = Sqrt(1 + Square);
-
-    Area := Log1p(Magnitude + Square / (1 + RootOfSquare));
-  end;
-
-  Result := WithSignOf(Area, Value);
+  Result := TJSStrictMath.Asinh(Value);
 end;
 
 class function TJSMathFunctions.Acosh(const Value: Double): Double;
 begin
-  const IsOutsideDomain = (IsNaN(Value) or (Value < 1));
-  if IsOutsideDomain then
-    Exit(NaN);
-
-  if IsInfinite(Value) then
-    Exit(Value);
-
-  const IsLarge = (Value > TWO_POW28);
-  if IsLarge then
-  begin
-    Result := LogOfLargeValue(Value);
-    Exit;
-  end;
-
-  const RootOfSquare = Sqrt(Value * Value - 1);
-
-  Result := Ln(Value + RootOfSquare);
+  Result := TJSStrictMath.Acosh(Value);
 end;
 
 class function TJSMathFunctions.Atanh(const Value: Double): Double;
 begin
-  const IsOutsideDomain = (IsNaN(Value) or (Abs(Value) > 1));
-  if IsOutsideDomain then
-    Exit(NaN);
-
-  const IsOne = (Value = 1);
-  if IsOne then
-    Exit(Infinity);
-
-  const IsMinusOne = (Value = -1);
-  if IsMinusOne then
-    Exit(NegInfinity);
-
-  const IsZero = (Value = 0);
-  if IsZero then
-    Exit(Value);
-
-  const Ratio = 2 * Value / (1 - Value);
-
-  Result := Log1p(Ratio) / 2;
+  Result := TJSStrictMath.Atanh(Value);
 end;
 
 class function TJSMathFunctions.Hypot(const Values: TArray<Double>): Double;
@@ -678,19 +487,7 @@ begin
   if IsAllZero then
     Exit(0);
 
-  Result := ScaledRoot(Values, Largest);
-end;
-
-class function TJSMathFunctions.ScaledRoot(const Values: TArray<Double>; const Largest: Double): Double;
-begin
-  var SumOfSquares: Double := 0;
-  for var Value in Values do
-  begin
-    const Scaled = Value / Largest;
-    SumOfSquares := SumOfSquares + Scaled * Scaled;
-  end;
-
-  Result := Sqrt(SumOfSquares) * Largest;
+  Result := TJSStrictMath.Hypot(Values, Largest);
 end;
 
 class function TJSMathFunctions.Fround(const Value: Double): Double;
