@@ -14,7 +14,8 @@ type
       TWO_POW52 = 4503599627370496.0;
       LARGEST_SINGLE_BOUNDARY = 3.4028235677973366e+38;
       SMALLEST_NORMAL_SINGLE = 1.1754943508222875e-38;
-      SMALLEST_SINGLE_STEP = 1.401298464324817e-45;
+      // 2^-149, given by its bits: a decimal literal is Extended on Win32 and Linux64 and is not that power of two.
+      SMALLEST_SINGLE_STEP: TJSDoubleBits = (Bits: $36A0000000000000);
       DROPPED_MANTISSA_BITS = MANTISSA_BITS - SINGLE_MANTISSA_BITS;
       LOW_32_BITS_MASK = $FFFFFFFF;
 
@@ -416,9 +417,9 @@ end;
 
 class function TJSMathFunctions.RoundToSubnormalSingle(const Value: Double): Double;
 begin
-  const Steps = System.Round(Value / SMALLEST_SINGLE_STEP);
+  const Steps = System.Round(Value / SMALLEST_SINGLE_STEP.Value);
 
-  Result := KeepZeroSign(Steps * SMALLEST_SINGLE_STEP, Value);
+  Result := KeepZeroSign(Steps * SMALLEST_SINGLE_STEP.Value, Value);
 end;
 
 class function TJSMathFunctions.Imul(const Left, Right: Integer): Integer;

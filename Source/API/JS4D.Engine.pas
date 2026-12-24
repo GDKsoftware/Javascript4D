@@ -66,8 +66,8 @@ type
 
     function ParseProgram(const Source: string; const IsStrictContext: Boolean;
                           const Context: TJSSourceContext): TJSProgram;
-    procedure CollectPendingGarbage;
     function ParseScript(const Source: string): TJSProgram;
+    procedure CollectPendingGarbage;
     procedure FreeBuiltinSets;
 
     procedure RegisterBuiltInsInHeap;

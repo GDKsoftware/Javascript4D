@@ -395,8 +395,6 @@ begin
   if ExceedsArrayLength then
     raise TJSErrorFactory.InvalidArrayLength;
 
-  Context.Limits.EnsureArrayLength(Count);
-
   const Mapped: IJSArray = TJSArray.Create;
   Mapped.Prototype := Context.ArrayPrototype;
   const HasElements = (Count > 0);

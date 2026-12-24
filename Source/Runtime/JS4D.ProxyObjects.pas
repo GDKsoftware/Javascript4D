@@ -191,6 +191,7 @@ type
                                               const TargetDescriptor: TJSPropertyDescriptor);
     procedure RequireDefineInvariants(const Subject: IJSObject; const Name: TJSPropertyKey;
                                       const Definition: TJSPropertyDefinition);
+    function ListTargetKeys(const Subject: IJSObject): TArray<TJSPropertyKey>;
     procedure ClassifyTargetKeys(const Subject: IJSObject; const Configurable: TList<TJSPropertyKey>;
                                  const NonConfigurable: TList<TJSPropertyKey>);
     procedure ConsumeRequiredKeys(const Unchecked: THashSet<string>; const Required: TList<TJSPropertyKey>;
@@ -345,7 +346,8 @@ uses
   JS4D.Errors,
   JS4D.ArrayLike,
   JS4D.SymbolRegistry,
-  JS4D.PropertyDescriptors;
+  JS4D.PropertyDescriptors,
+  JS4D.BinaryData;
 
 type
   TJSIntegrityLevel = (Sealed, Frozen);
@@ -1109,10 +1111,19 @@ begin
   end;
 end;
 
+function TJSProxyCore.ListTargetKeys(const Subject: IJSObject): TArray<TJSPropertyKey>;
+begin
+  var TypedArray: IJSTypedArray;
+  if Supports(Subject, IJSTypedArray, TypedArray) then
+    FRuntime.EnsureKeyCount(TypedArray.Length);
+
+  Result := TJSObjectOperations.OwnKeys(Subject);
+end;
+
 procedure TJSProxyCore.ClassifyTargetKeys(const Subject: IJSObject; const Configurable: TList<TJSPropertyKey>;
                                           const NonConfigurable: TList<TJSPropertyKey>);
 begin
-  const TargetKeys = TJSObjectOperations.OwnKeys(Subject);
+  const TargetKeys = ListTargetKeys(Subject);
 
   for var Key in TargetKeys do
   begin
@@ -1180,7 +1191,7 @@ begin
   const Trap = OpenTrap(TRAP_OWN_KEYS);
   if Trap.IsAbsent then
   begin
-    Result := TJSObjectOperations.OwnKeys(Subject);
+    Result := ListTargetKeys(Subject);
     Exit;
   end;
 

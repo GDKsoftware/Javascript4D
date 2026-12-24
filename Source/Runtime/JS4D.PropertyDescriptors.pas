@@ -41,7 +41,7 @@ type
                                       const ObjectPrototype: IJSObject): IJSObject; static;
     class procedure Define(const Target: IJSObject; const Name: TJSPropertyKey;
                            const Definition: TJSPropertyDefinition); static;
-    class procedure DefineAll(const Target: IJSObject; const Properties: TJSValue); static;
+    class procedure DefineAll(const Target: IJSObject; const Properties: TJSValue; const Limits: TJSLimits); static;
     class function CanPut(const Target: IJSObject; const Name: TJSPropertyKey): Boolean; static;
   end;
 
@@ -49,7 +49,8 @@ implementation
 
 uses
   JS4D.ObjectOperations,
-  JS4D.ArrayLike;
+  JS4D.ArrayLike,
+  JS4D.BinaryData;
 
 class function TJSPropertyDescriptors.TryReadFlag(const Source: IJSObject; const Name: string;
                                                   out Flag: Boolean): Boolean;
@@ -135,7 +136,7 @@ begin
     raise TJSErrorFactory.CannotRedefineProperty(Name.Text);
 end;
 
-class procedure TJSPropertyDescriptors.DefineAll(const Target: IJSObject; const Properties: TJSValue);
+class procedure TJSPropertyDescriptors.DefineAll(const Target: IJSObject; const Properties: TJSValue; const Limits: TJSLimits);
 begin
   if Properties.IsNullOrUndefined then
     raise TJSErrorFactory.NotCoercibleToObject;
@@ -144,6 +145,8 @@ begin
     Exit;
 
   const Source = Properties.ToObject;
+  TJSBinaryKeys.EnsureKeyCountWithin(Source, Limits);
+
   const Pending = TList<TPendingDefinition>.Create;
   try
     for var Name in TJSObjectOperations.OwnKeys(Source) do

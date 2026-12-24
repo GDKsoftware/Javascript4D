@@ -5,6 +5,17 @@ unit JS4D.DoubleWords;
 // Every operation here gives the same bits on Win32, Win64 and Linux64 when the caller runs inside
 // TJSDoublePrecision: no expression holds a floating-point literal, and ScaleByPowerOfTwo reaches a result
 // below the normal range with one multiplication, so that the scaling rounds once.
+//
+// ScaleByPowerOfTwo follows the scaling at the end of e_exp.c of fdlibm as it is maintained in the math library
+// of FreeBSD:
+//
+// ====================================================
+// Copyright (C) 2004 by Sun Microsystems, Inc. All rights reserved.
+//
+// Permission to use, copy, modify, and distribute this
+// software is freely granted, provided that this notice
+// is preserved.
+// ====================================================
 
 {$SCOPEDENUMS ON}
 {$EXCESSPRECISION OFF}
