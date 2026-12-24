@@ -818,14 +818,12 @@ begin
     Engine.RegisterFunction('getDelphiVersion',
       function(const This: IJSObject; const Args: TArray<TJSValue>): TJSValue
       begin
-        {$IFDEF VER360}
+        {$IF Defined(VER370)}
+        Result := TJSValue.CreateString('Delphi 13 Florence');
+        {$ELSEIF Defined(VER360)}
         Result := TJSValue.CreateString('Delphi 12 Athens');
         {$ELSE}
-        {$IFDEF VER350}
-        Result := TJSValue.CreateString('Delphi 11 Alexandria');
-        {$ELSE}
         Result := TJSValue.CreateString('Delphi (unknown version)');
-        {$ENDIF}
         {$ENDIF}
       end);
 
