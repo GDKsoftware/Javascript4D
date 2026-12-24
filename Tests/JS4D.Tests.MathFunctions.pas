@@ -13,9 +13,22 @@ type
   [TestFixture]
   TMathFunctionsTests = class(TJSEngineTestCase)
   private
+    type
+      TStrictFunction = function(const Value: Double): Double;
+      TStrictComputation = reference to function: Double;
+
+      TNamedFunction = record
+        Name: string;
+        Compute: TStrictFunction;
+      end;
+
     const
       // The exceptions that stay masked where a program enables floating-point exceptions.
       QUIET_EXCEPTIONS = [exPrecision, exUnderflow, exDenormalized];
+
+    class function GetStrictFunction(const Name: string): TStrictFunction; static;
+    class function ComputeWithExceptionsEnabled(const Compute: TStrictComputation): Double; static;
+    class function ApplyWithExceptionsEnabled(const Name: string; const Argument: Double): Double; static;
 
   public
     [Test]
@@ -319,9 +332,53 @@ type
     procedure Pow_OnWin32_LeavesFloatingPointControlWordUnchanged;
     {$ENDIF}
     [Test]
-    procedure Sqrt_OfNegativeWithFloatingPointExceptionsEnabled_ReturnsNaN;
+    [TestCase('Sqrt', 'sqrt', '#')]
+    [TestCase('Exp', 'exp', '#')]
+    [TestCase('Expm1', 'expm1', '#')]
+    [TestCase('Log', 'log', '#')]
+    [TestCase('Log1p', 'log1p', '#')]
+    [TestCase('Log2', 'log2', '#')]
+    [TestCase('Log10', 'log10', '#')]
+    [TestCase('Sinh', 'sinh', '#')]
+    [TestCase('Cosh', 'cosh', '#')]
+    [TestCase('Tanh', 'tanh', '#')]
+    [TestCase('Asinh', 'asinh', '#')]
+    [TestCase('Acosh', 'acosh', '#')]
+    [TestCase('Atanh', 'atanh', '#')]
+    [TestCase('Cbrt', 'cbrt', '#')]
+    [TestCase('Sin', 'sin', '#')]
+    [TestCase('Cos', 'cos', '#')]
+    [TestCase('Tan', 'tan', '#')]
+    [TestCase('Asin', 'asin', '#')]
+    [TestCase('Acos', 'acos', '#')]
+    [TestCase('Atan', 'atan', '#')]
+    procedure Function_OfNaNOfEitherSignWithFloatingPointExceptionsEnabled_ReturnsNaN(const Name: string);
     [Test]
-    procedure Sqrt_OfNaNWithFloatingPointExceptionsEnabled_ReturnsNaN;
+    [TestCase('SqrtOfMinusFour', 'sqrt#-4', '#')]
+    [TestCase('LogOfMinusOne', 'log#-1', '#')]
+    [TestCase('Log2OfMinusOne', 'log2#-1', '#')]
+    [TestCase('Log10OfMinusOne', 'log10#-1', '#')]
+    [TestCase('Log1pOfMinusTwo', 'log1p#-2', '#')]
+    [TestCase('AcoshOfZero', 'acosh#0', '#')]
+    [TestCase('AtanhOfTwo', 'atanh#2', '#')]
+    [TestCase('AtanhOfMinusTwo', 'atanh#-2', '#')]
+    [TestCase('AsinOfTwo', 'asin#2', '#')]
+    [TestCase('AcosOfTwo', 'acos#2', '#')]
+    procedure Function_OutsideDomainWithFloatingPointExceptionsEnabled_ReturnsNaN(const Name: string; const Argument: Integer);
+    [Test]
+    [TestCase('Sin', 'sin', '#')]
+    [TestCase('Cos', 'cos', '#')]
+    [TestCase('Tan', 'tan', '#')]
+    procedure Function_OfInfinityWithFloatingPointExceptionsEnabled_ReturnsNaN(const Name: string);
+    [Test]
+    [TestCase('Exp', 'exp#1000', '#')]
+    [TestCase('Expm1', 'expm1#1000', '#')]
+    [TestCase('Sinh', 'sinh#1000', '#')]
+    [TestCase('Cosh', 'cosh#1000', '#')]
+    [TestCase('Log1pOfMinusOne', 'log1p#-1', '#')]
+    [TestCase('AtanhOfOne', 'atanh#1', '#')]
+    [TestCase('LogOfZero', 'log#0', '#')]
+    procedure Function_BeyondFiniteRangeWithFloatingPointExceptionsEnabled_ReturnsInfinity(const Name: string; const Argument: Integer);
     [Test]
     procedure Pow_OverflowWithFloatingPointExceptionsEnabled_ReturnsInfinity;
     [Test]
@@ -329,19 +386,50 @@ type
     [Test]
     procedure Pow_NegativeBaseToFractionWithFloatingPointExceptionsEnabled_ReturnsNaN;
     [Test]
-    procedure Sin_OfInfinityWithFloatingPointExceptionsEnabled_ReturnsNaN;
-    [Test]
-    procedure Asin_OutsideDomainWithFloatingPointExceptionsEnabled_ReturnsNaN;
-    [Test]
     procedure Atan2_OfNaNWithFloatingPointExceptionsEnabled_ReturnsNaN;
+    [Test]
+    procedure Hypot_BeyondFiniteRangeWithFloatingPointExceptionsEnabled_ReturnsInfinity;
+    [Test]
+    procedure Hypot_LargestFiniteResultWithFloatingPointExceptionsEnabled_StaysFinite;
   end;
 
 implementation
 
 uses
+  System.SysUtils,
+  JS4D.Binary64,
   JS4D.StrictMath,
   JS4D.StrictPower,
   JS4D.StrictTrigonometry;
+
+const
+  UNKNOWN_FUNCTION = 'Unknown strict function: %s';
+  HALF = 0.5;
+  LARGE_LEG = 1.5e308;
+  POSITIVE_NAN: TJSDoubleBits = (Bits: $7FF8000000000000);
+  NEGATIVE_NAN: TJSDoubleBits = (Bits: $FFF8000000000000);
+  LARGEST_FINITE: TJSDoubleBits = (Bits: $7FEFFFFFFFFFFFFF);
+  STRICT_FUNCTIONS: array[0..19] of TMathFunctionsTests.TNamedFunction = (
+    (Name: 'sqrt'; Compute: TJSStrictMath.Sqrt),
+    (Name: 'exp'; Compute: TJSStrictMath.Exp),
+    (Name: 'expm1'; Compute: TJSStrictMath.Expm1),
+    (Name: 'log'; Compute: TJSStrictMath.Log),
+    (Name: 'log1p'; Compute: TJSStrictMath.Log1p),
+    (Name: 'log2'; Compute: TJSStrictMath.Log2),
+    (Name: 'log10'; Compute: TJSStrictMath.Log10),
+    (Name: 'sinh'; Compute: TJSStrictMath.Sinh),
+    (Name: 'cosh'; Compute: TJSStrictMath.Cosh),
+    (Name: 'tanh'; Compute: TJSStrictMath.Tanh),
+    (Name: 'asinh'; Compute: TJSStrictMath.Asinh),
+    (Name: 'acosh'; Compute: TJSStrictMath.Acosh),
+    (Name: 'atanh'; Compute: TJSStrictMath.Atanh),
+    (Name: 'cbrt'; Compute: TJSStrictMath.Cbrt),
+    (Name: 'sin'; Compute: TJSStrictTrigonometry.Sin),
+    (Name: 'cos'; Compute: TJSStrictTrigonometry.Cos),
+    (Name: 'tan'; Compute: TJSStrictTrigonometry.Tan),
+    (Name: 'asin'; Compute: TJSStrictTrigonometry.Asin),
+    (Name: 'acos'; Compute: TJSStrictTrigonometry.Acos),
+    (Name: 'atan'; Compute: TJSStrictTrigonometry.Atan));
 
 procedure TMathFunctionsTests.Function_Expression_ReturnsExpectedText(const Expression, Expected: string);
 begin
@@ -373,108 +461,146 @@ begin
 end;
 {$ENDIF}
 
-procedure TMathFunctionsTests.Sqrt_OfNegativeWithFloatingPointExceptionsEnabled_ReturnsNaN;
+class function TMathFunctionsTests.GetStrictFunction(const Name: string): TStrictFunction;
 begin
-  var Actual: Double;
-  const SavedMask = SetExceptionMask(QUIET_EXCEPTIONS);
-  try
-    Actual := TJSStrictMath.Sqrt(-4);
-  finally
-    SetExceptionMask(SavedMask);
+  for var Candidate in STRICT_FUNCTIONS do
+  begin
+    const IsRequested = (Candidate.Name = Name);
+    if IsRequested then
+    begin
+      Result := Candidate.Compute;
+      Exit;
+    end;
   end;
 
-  Assert.IsTrue(IsNan(Actual));
+  raise ENotSupportedException.CreateFmt(UNKNOWN_FUNCTION, [Name]);
 end;
 
-procedure TMathFunctionsTests.Sqrt_OfNaNWithFloatingPointExceptionsEnabled_ReturnsNaN;
+class function TMathFunctionsTests.ComputeWithExceptionsEnabled(const Compute: TStrictComputation): Double;
 begin
-  var Actual: Double;
   const SavedMask = SetExceptionMask(QUIET_EXCEPTIONS);
   try
-    Actual := TJSStrictMath.Sqrt(NaN);
+    Result := Compute();
   finally
     SetExceptionMask(SavedMask);
   end;
+end;
 
-  Assert.IsTrue(IsNan(Actual));
+class function TMathFunctionsTests.ApplyWithExceptionsEnabled(const Name: string; const Argument: Double): Double;
+begin
+  const StrictFunction = GetStrictFunction(Name);
+
+  Result := ComputeWithExceptionsEnabled(
+    function: Double
+    begin
+      Result := StrictFunction(Argument);
+    end);
+end;
+
+procedure TMathFunctionsTests.Function_OfNaNOfEitherSignWithFloatingPointExceptionsEnabled_ReturnsNaN(const Name: string);
+begin
+  const OfPositive = ApplyWithExceptionsEnabled(Name, POSITIVE_NAN.Value);
+  const OfNegative = ApplyWithExceptionsEnabled(Name, NEGATIVE_NAN.Value);
+
+  const IsNotANumberForPositive = IsNan(OfPositive);
+  const IsNotANumberForNegative = IsNan(OfNegative);
+  Assert.IsTrue(IsNotANumberForPositive, Name);
+  Assert.IsTrue(IsNotANumberForNegative, Name);
+end;
+
+procedure TMathFunctionsTests.Function_OutsideDomainWithFloatingPointExceptionsEnabled_ReturnsNaN(const Name: string; const Argument: Integer);
+begin
+  const Actual = ApplyWithExceptionsEnabled(Name, Argument);
+
+  const IsNotANumber = IsNan(Actual);
+  Assert.IsTrue(IsNotANumber, Name);
+end;
+
+procedure TMathFunctionsTests.Function_OfInfinityWithFloatingPointExceptionsEnabled_ReturnsNaN(const Name: string);
+begin
+  const Actual = ApplyWithExceptionsEnabled(Name, Infinity);
+
+  const IsNotANumber = IsNan(Actual);
+  Assert.IsTrue(IsNotANumber, Name);
+end;
+
+procedure TMathFunctionsTests.Function_BeyondFiniteRangeWithFloatingPointExceptionsEnabled_ReturnsInfinity(const Name: string; const Argument: Integer);
+begin
+  const Actual = ApplyWithExceptionsEnabled(Name, Argument);
+
+  const IsBeyondFiniteRange = IsInfinite(Actual);
+  Assert.IsTrue(IsBeyondFiniteRange, Name);
 end;
 
 procedure TMathFunctionsTests.Pow_OverflowWithFloatingPointExceptionsEnabled_ReturnsInfinity;
 begin
-  var Actual: Double;
-  const SavedMask = SetExceptionMask(QUIET_EXCEPTIONS);
-  try
-    Actual := TJSStrictPower.Power(10, 400);
-  finally
-    SetExceptionMask(SavedMask);
-  end;
+  const Actual = ComputeWithExceptionsEnabled(
+    function: Double
+    begin
+      Result := TJSStrictPower.Power(10, 400);
+    end);
 
-  Assert.IsTrue(IsInfinite(Actual));
+  const IsBeyondFiniteRange = IsInfinite(Actual);
+  Assert.IsTrue(IsBeyondFiniteRange);
 end;
 
 procedure TMathFunctionsTests.Pow_ZeroToNegativeWithFloatingPointExceptionsEnabled_ReturnsInfinity;
 begin
-  var Actual: Double;
-  const SavedMask = SetExceptionMask(QUIET_EXCEPTIONS);
-  try
-    Actual := TJSStrictPower.Power(0, -1);
-  finally
-    SetExceptionMask(SavedMask);
-  end;
+  const Actual = ComputeWithExceptionsEnabled(
+    function: Double
+    begin
+      Result := TJSStrictPower.Power(0, -1);
+    end);
 
-  Assert.IsTrue(IsInfinite(Actual));
+  const IsBeyondFiniteRange = IsInfinite(Actual);
+  Assert.IsTrue(IsBeyondFiniteRange);
 end;
 
 procedure TMathFunctionsTests.Pow_NegativeBaseToFractionWithFloatingPointExceptionsEnabled_ReturnsNaN;
 begin
-  var Actual: Double;
-  const SavedMask = SetExceptionMask(QUIET_EXCEPTIONS);
-  try
-    Actual := TJSStrictPower.Power(-8, 0.5);
-  finally
-    SetExceptionMask(SavedMask);
-  end;
+  const Actual = ComputeWithExceptionsEnabled(
+    function: Double
+    begin
+      Result := TJSStrictPower.Power(-8, HALF);
+    end);
 
-  Assert.IsTrue(IsNan(Actual));
-end;
-
-procedure TMathFunctionsTests.Sin_OfInfinityWithFloatingPointExceptionsEnabled_ReturnsNaN;
-begin
-  var Actual: Double;
-  const SavedMask = SetExceptionMask(QUIET_EXCEPTIONS);
-  try
-    Actual := TJSStrictTrigonometry.Sin(Infinity);
-  finally
-    SetExceptionMask(SavedMask);
-  end;
-
-  Assert.IsTrue(IsNan(Actual));
-end;
-
-procedure TMathFunctionsTests.Asin_OutsideDomainWithFloatingPointExceptionsEnabled_ReturnsNaN;
-begin
-  var Actual: Double;
-  const SavedMask = SetExceptionMask(QUIET_EXCEPTIONS);
-  try
-    Actual := TJSStrictTrigonometry.Asin(2);
-  finally
-    SetExceptionMask(SavedMask);
-  end;
-
-  Assert.IsTrue(IsNan(Actual));
+  const IsNotANumber = IsNan(Actual);
+  Assert.IsTrue(IsNotANumber);
 end;
 
 procedure TMathFunctionsTests.Atan2_OfNaNWithFloatingPointExceptionsEnabled_ReturnsNaN;
 begin
-  var Actual: Double;
-  const SavedMask = SetExceptionMask(QUIET_EXCEPTIONS);
-  try
-    Actual := TJSStrictTrigonometry.Atan2(NaN, 1);
-  finally
-    SetExceptionMask(SavedMask);
-  end;
+  const Actual = ComputeWithExceptionsEnabled(
+    function: Double
+    begin
+      Result := TJSStrictTrigonometry.Atan2(POSITIVE_NAN.Value, 1);
+    end);
 
-  Assert.IsTrue(IsNan(Actual));
+  const IsNotANumber = IsNan(Actual);
+  Assert.IsTrue(IsNotANumber);
+end;
+
+procedure TMathFunctionsTests.Hypot_BeyondFiniteRangeWithFloatingPointExceptionsEnabled_ReturnsInfinity;
+begin
+  const Actual = ComputeWithExceptionsEnabled(
+    function: Double
+    begin
+      Result := TJSStrictMath.Hypot([LARGE_LEG, LARGE_LEG], LARGE_LEG);
+    end);
+
+  const IsBeyondFiniteRange = IsInfinite(Actual);
+  Assert.IsTrue(IsBeyondFiniteRange);
+end;
+
+procedure TMathFunctionsTests.Hypot_LargestFiniteResultWithFloatingPointExceptionsEnabled_StaysFinite;
+begin
+  const Actual = ComputeWithExceptionsEnabled(
+    function: Double
+    begin
+      Result := TJSStrictMath.Hypot([LARGEST_FINITE.Value, 0], LARGEST_FINITE.Value);
+    end);
+
+  Assert.AreEqual<Double>(LARGEST_FINITE.Value, Actual);
 end;
 
 end.

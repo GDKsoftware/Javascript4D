@@ -2,7 +2,22 @@ unit JS4D.StrictMath;
 
 // Elementary functions computed in plain double precision, so that every platform returns the same bits.
 //
-// The algorithms and their coefficients follow fdlibm (and its log2 and log10 as maintained in FreeBSD):
+// The algorithms and their coefficients follow fdlibm, in part as it is maintained in the math library of
+// FreeBSD.
+//
+// Log, Sinh, Cosh, Tanh, Asinh, Acosh, Atanh and Cbrt follow e_log.c, e_sinh.c, e_cosh.c, s_tanh.c, s_asinh.c,
+// e_acosh.c, e_atanh.c and s_cbrt.c of fdlibm; Log2 and Log10 follow e_log2.c, e_log10.c and k_log.h of FreeBSD:
+//
+// ====================================================
+// Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+//
+// Developed at SunSoft, a Sun Microsystems, Inc. business.
+// Permission to use, copy, modify, and distribute this
+// software is freely granted, provided that this notice
+// is preserved.
+// ====================================================
+//
+// Log1p follows s_log1p.c of FreeBSD:
 //
 // ====================================================
 // Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
@@ -13,6 +28,18 @@ unit JS4D.StrictMath;
 // is preserved.
 // ====================================================
 //
+// Exp follows e_exp.c of FreeBSD and Expm1 follows s_expm1.c of fdlibm:
+//
+// ====================================================
+// Copyright (C) 2004 by Sun Microsystems, Inc. All rights reserved.
+//
+// Permission to use, copy, modify, and distribute this
+// software is freely granted, provided that this notice
+// is preserved.
+// ====================================================
+//
+// Sqrt and Hypot are not taken from fdlibm. Exp returns e for an argument of one, which fdlibm does not.
+//
 // How double precision is enforced:
 // - Linux64 computes Double expressions in 80 bits unless EXCESSPRECISION is off; it is off in this unit.
 // - Win32 computes in the 80-bit registers of the x87; TJSDoublePrecision narrows those registers to 53 bits
@@ -22,8 +49,9 @@ unit JS4D.StrictMath;
 //   library is called, which rounds once.
 // - An inline variable without a type would be Extended, so every floating-point variable is declared Double.
 // - A decimal literal is Extended on Win32 and Linux64, and an operator with an Extended operand computes in
-//   80 bits whatever the switch says. No expression therefore holds a literal: every number is a typed Double
-//   constant, and every coefficient is given by its bits.
+//   80 bits whatever the switch says. No computation or comparison therefore holds a literal: every number in
+//   one is a typed Double constant, and every coefficient is given by its bits. A whole literal only appears
+//   where it is assigned or returned as it is.
 
 {$SCOPEDENUMS ON}
 {$EXCESSPRECISION OFF}
@@ -61,7 +89,9 @@ type
 
       QUARTER: Double = 0.25;
       HALF: Double = 0.5;
+      ZERO: Double = 0;
       ONE: Double = 1;
+      MINUS_ONE: Double = -1;
       TWO: Double = 2;
       THREE: Double = 3;
       SIX: Double = 6;
@@ -126,6 +156,7 @@ type
       CBRT_G: TJSDoubleBits = (Bits: $3FD6DB6DB6DB6DB7);
 
       HALVES_SPLITTER: Double = 134217729;
+      LARGEST_FINITE: TJSDoubleBits = (Bits: $7FEFFFFFFFFFFFFF);
 
     type
       TReducedLog = record
@@ -164,6 +195,7 @@ type
     class function CreateTwoStepScale(const Exponent: Integer): TTwoStepScale; static;
     class function ExactSquare(const Value: Double): TExactProduct; static;
     class function HypotKernel(const Values: TArray<Double>; const Largest: Double): Double; static;
+    class function ScalesBeyondFiniteRange(const Value, Scale: Double): Boolean; static;
     class function SqrtKernel(const Value: Double): Double; static;
     class function Expm1Scaled(const Reduced, Correction: Double; const Exponent: Integer): Double; static;
 
@@ -301,7 +333,7 @@ begin
   end;
 
   // The series ends one unit in the last place above e for an argument of one.
-  const IsOne = (Value = 1);
+  const IsOne = (Value = ONE);
   if IsOne then
     Exit(EULER.Value);
 
@@ -378,7 +410,7 @@ begin
   const IsNearOne = ((MANTISSA_HIGH_MASK and (2 + Mantissa)) < 3);
   if IsNearOne then
   begin
-    const IsExactlyOne = (Fraction = 0);
+    const IsExactlyOne = (Fraction = ZERO);
     if IsExactlyOne and IsWholePower then
       Exit(0);
 
@@ -534,7 +566,10 @@ begin
     const IsAtOrBelowMinusOne = (Size >= ONE_HIGH);
     if IsAtOrBelowMinusOne then
     begin
-      const IsMinusOne = (Value = -1);
+      if TJSDoubleWords.IsNotANumber(Value) then
+        Exit(NaN);
+
+      const IsMinusOne = (Value = MINUS_ONE);
       if IsMinusOne then
         Exit(NegInfinity);
 
@@ -611,7 +646,7 @@ begin
   const IsNearOne = (Mantissa = 0);
   if IsNearOne then
   begin
-    const IsExactlyOne = (Fraction = 0);
+    const IsExactlyOne = (Fraction = ZERO);
     if IsExactlyOne and IsWholePower then
       Exit(0);
 
@@ -949,11 +984,11 @@ begin
   const Size = TJSDoubleWords.HighWord(Value) and SIGN_MASK;
   const Positive: Double = Magnitude(Value);
 
-  const IsOutsideDomain = (Positive > 1);
+  const IsOutsideDomain = (Positive > ONE);
   if IsOutsideDomain then
     Exit(NaN);
 
-  const IsOne = (Positive = 1);
+  const IsOne = (Positive = ONE);
   if IsOne then
   begin
     Result := WithSignOf(Infinity, Value);
@@ -1108,7 +1143,23 @@ begin
 
   const GrownHalfway: Double = Corrected * Grow.First;
 
+  // A result above the largest finite value is returned as infinity instead of being computed.
+  if ScalesBeyondFiniteRange(GrownHalfway, Grow.Second) then
+    Exit(Infinity);
+
   Result := GrownHalfway * Grow.Second;
+end;
+
+// Scale is a power of two, so dividing by it is exact.
+class function TJSStrictMath.ScalesBeyondFiniteRange(const Value, Scale: Double): Boolean;
+begin
+  const ScalesDown = (Scale <= ONE);
+  if ScalesDown then
+    Exit(False);
+
+  const LargestScalable: Double = LARGEST_FINITE.Value / Scale;
+
+  Result := (Value > LargestScalable);
 end;
 
 class function TJSStrictMath.Sqrt(const Value: Double): Double;

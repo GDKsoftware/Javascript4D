@@ -79,7 +79,7 @@ const
   NestedScript = 'var nested = 1;';
   EndlessLoopScript = 'while (true) { }';
   SignallingEndlessLoopScript = 'signalStarted(); while (true) { }';
-  // Long enough to outlast the cancel, yet finite when the search would not notice it.
+  // Long enough to still be running when the cancel arrives.
   SignallingArraySearchScript = 'signalStarted(); Array.prototype.indexOf.call({ length: 200000000 }, 1);';
   CaughtEndlessLoopScript = 'try { while (true) { } } catch (e) { }';
   CancelThenNestLoopScript = 'cancelThenNest(); while (true) { }';

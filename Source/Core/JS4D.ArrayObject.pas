@@ -603,7 +603,9 @@ begin
   if IsBlockedByLength(Index) then
     Exit;
 
-  EnsureLengthWithinLimit(Int64(Index) + 1);
+  const ExtendsLength = (Index >= GetLogicalLength);
+  if ExtendsLength then
+    EnsureLengthWithinLimit(Int64(Index) + 1);
 
   const IsSpecialElement = FProperties.ContainsKey(Name.Stored);
   inherited SetProperty(Name, Value);
@@ -700,7 +702,9 @@ begin
   if IsBlockedByLength(Index) then
     Exit(False);
 
-  EnsureLengthWithinLimit(Int64(Index) + 1);
+  const ExtendsLength = (Index >= GetLogicalLength);
+  if ExtendsLength then
+    EnsureLengthWithinLimit(Int64(Index) + 1);
 
   if HasElement(Index) then
     Result := RedefineElement(Index, Name, Definition)

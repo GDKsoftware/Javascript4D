@@ -329,7 +329,7 @@ begin
 
   const Properties = TJSArrayLike.Argument(Args, 1);
   if not Properties.IsUndefined then
-    TJSPropertyDescriptors.DefineAll(Created, Properties);
+    TJSPropertyDescriptors.DefineAll(Created, Properties, FInterpreter.Limits);
 
   Result := TJSValue.CreateObject(Created);
 end;
@@ -339,7 +339,7 @@ begin
   const Target = RequireObjectArgument(Args);
   const Properties = TJSArrayLike.Argument(Args, 1);
 
-  TJSPropertyDescriptors.DefineAll(Target, Properties);
+  TJSPropertyDescriptors.DefineAll(Target, Properties, FInterpreter.Limits);
 
   Result := Args[0];
 end;

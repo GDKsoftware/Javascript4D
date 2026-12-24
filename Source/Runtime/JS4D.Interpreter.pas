@@ -6077,7 +6077,7 @@ function TJSInterpreter.ExecuteArrayIterationMethodCore(const Target: IJSObject;
                                                         const Args: TArray<TJSValue>;
                                                         const BeforeElements: TProc): TJSValue;
 begin
-  var Context: TJSArrayIterationContext;
+  var Context := Default(TJSArrayIterationContext);
   Context.Executor       := CreateCallbackExecutor(MethodName, Args);
   Context.ArrayPrototype := FArrayPrototype;
   Context.Limits         := FLimits;
@@ -6090,7 +6090,7 @@ end;
 function TJSInterpreter.ExecuteGenericArrayMethodCore(const Target: IJSObject; const MethodName: string;
                                                       const Args: TArray<TJSValue>): TJSValue;
 begin
-  var Context: TJSArrayGenericContext;
+  var Context := Default(TJSArrayGenericContext);
   Context.ArrayPrototype := FArrayPrototype;
   Context.ObjectPrototype := FObjectPrototype;
   Context.Limits := FLimits;
@@ -6130,7 +6130,7 @@ end;
 function TJSInterpreter.ExecuteArrayStaticMethod(const ThisObj: IJSObject; const MethodName: string;
                                                  const Args: TArray<TJSValue>): TJSValue;
 begin
-  var Context: TJSArrayStaticsContext;
+  var Context := Default(TJSArrayStaticsContext);
   Context.ArrayPrototype := FArrayPrototype;
   Context.Limits := FLimits;
   Context.CountStep := ConsumeStep;
