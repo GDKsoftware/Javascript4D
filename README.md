@@ -285,7 +285,7 @@ Javascript4D/
 
 ## Building
 
-Requires Delphi 10.3 (RAD Studio Rio) or later. The library compiles for Win32, Win64 and Linux64. The `packages` folder has a runtime package for each RAD Studio version from 10.3 to 13.0.
+Requires Delphi 12 or later. The library compiles for Win32, Win64 and Linux64. The `packages` folder has a runtime package for RAD Studio 12.0 and for 13.0.
 
 Open the project in RAD Studio IDE or use MSBuild:
 
