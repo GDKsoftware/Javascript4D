@@ -68,6 +68,31 @@ begin
 end;
 ```
 
+## Reading Results in Delphi
+
+`Evaluate` returns a `TJSValue`. Read a simple value with `AsNumber`, `AsString` or `AsBoolean`. An array is available as `IJSArray` and any other object as `IJSObject`, both from the unit `JS4D.Types`. Add `JS4D.PropertyKey` to the uses clause as well when you call `GetProperty`; without it the compiler gives hint H2443:
+
+```pascal
+const Data = Engine.Evaluate('[0.3, 2.7, 31]');
+if Data.IsArray then
+begin
+  const Values = Data.AsObject as IJSArray;
+  WriteLn(Values.Length);
+  WriteLn(Values[0].AsNumber);
+
+  for var Value in Values do
+    WriteLn(Value.AsNumber);
+end;
+
+const Person = Engine.Evaluate('({ name: "John", age: 30 })');
+if Person.IsObject then
+  WriteLn(Person.AsObject.GetProperty('name').AsString);
+```
+
+The interfaces refer to the array or object itself, so nothing is copied and a change made through them is visible to the script. An index outside the array and a property that does not exist return `undefined`.
+
+`AsNumber`, `AsString` and `AsBoolean` do not convert: `AsNumber` of a string is 0. Use `ToNumber`, `ToString` and `ToBoolean` for the conversions JavaScript does.
+
 ## Memory Management
 
 Executing a script repeatedly in a long-lived engine (for example a render loop at 30 FPS) accumulates the scopes, functions and parsed programs created by each run. Call `CollectGarbage` to reclaim everything that is no longer reachable from global state, without recreating the engine and losing your globals:
